@@ -86,6 +86,41 @@ let
       };
     };
   };
+
+  # Verify treefmtPresets scopes Prettier strictly to *.md when markdown = true,
+  # yaml = false, and typescript = false (not treefmt-nix's 16-extension default).
+  withTreefmtMdOnly =
+    inputs.flake-parts.lib.mkFlake
+      {
+        inputs = syntheticInputs // {
+          self = {
+            outPath = ../.;
+            inputs = syntheticInputs;
+          };
+        };
+      }
+      {
+        systems = [ system ];
+        imports = [
+          inputs.treefmt-nix.flakeModule
+          self.flakeModules.default
+          {
+            perSystem =
+              { config, ... }:
+              {
+                nixDevModules.treefmtPresets = {
+                  enable = true;
+                  markdown = true;
+                  yaml = false;
+                  typescript = false;
+                };
+                legacyPackages.prettierIncludes = config.treefmt.settings.formatter.prettier.includes;
+              };
+          }
+        ];
+      };
+
+  treefmtMdOnlyPrettierIncludes = withTreefmtMdOnly.legacyPackages.${system}.prettierIncludes;
 in
 {
   invarianceCheck =
@@ -95,6 +130,9 @@ in
     assert lib.assertMsg (
       analysisDrv != baselineDefaultDrv
     ) "analysisShell must produce a distinct devShells.analysis derivation";
+    assert lib.assertMsg (
+      treefmtMdOnlyPrettierIncludes == [ "*.md" ]
+    ) "treefmtPresets with markdown=true and yaml=false must scope prettier strictly to *.md";
     pkgs.runCommand "analysis-shell-invariance" { } ''
       echo "default drv (invariant): ${baselineDefaultDrv}"
       echo "analysis drv (distinct): ${analysisDrv}"

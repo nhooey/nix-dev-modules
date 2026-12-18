@@ -45,7 +45,7 @@
         shfmtIndent = lib.mkOption {
           type = lib.types.int;
           default = 2;
-          description = "Indentation width passed to shfmt.";
+          description = "Indentation width passed to shfmt (set 0 for tabs to match bare treefmt-nix defaults).";
         };
 
         shellcheckExcludes = lib.mkOption {
@@ -57,7 +57,7 @@
         markdown = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Enable prettier on Markdown files.";
+          description = "Enable Prettier on Markdown files (*.md). Setting this to false disables Prettier without gating markdownSentencePerLinePkg.";
         };
 
         markdownSentencePerLinePkg = lib.mkOption {
@@ -115,28 +115,27 @@
               enable = lib.mkDefault true;
               excludes = lib.mkDefault cfg.shellcheckExcludes;
             };
-            prettier.enable = lib.mkIf (cfg.markdown || cfg.yaml) (lib.mkDefault true);
-            rustfmt.enable = lib.mkIf cfg.rust (lib.mkDefault true);
-            ruff-check.enable = lib.mkIf cfg.python (lib.mkDefault true);
-            ruff-format.enable = lib.mkIf cfg.python (lib.mkDefault true);
-            biome.enable = lib.mkIf cfg.typescript (lib.mkDefault true);
-          };
-          settings.formatter =
-            lib.optionalAttrs (cfg.markdown || cfg.yaml) {
-              prettier.includes = lib.mkDefault (
+            prettier = lib.mkIf (cfg.markdown || cfg.yaml) {
+              enable = lib.mkDefault true;
+              includes = lib.mkDefault (
                 (lib.optionals cfg.markdown mdIncludes)
                 ++ (lib.optionals cfg.yaml [
                   "*.yml"
                   "*.yaml"
                 ])
               );
-            }
-            // lib.optionalAttrs (cfg.markdownSentencePerLinePkg != null) {
-              markdown-sentence-per-line = {
-                command = lib.getExe cfg.markdownSentencePerLinePkg;
-                includes = lib.mkDefault [ "*.md" ];
-              };
             };
+            rustfmt.enable = lib.mkIf cfg.rust (lib.mkDefault true);
+            ruff-check.enable = lib.mkIf cfg.python (lib.mkDefault true);
+            ruff-format.enable = lib.mkIf cfg.python (lib.mkDefault true);
+            biome.enable = lib.mkIf cfg.typescript (lib.mkDefault true);
+          };
+          settings.formatter = lib.optionalAttrs (cfg.markdownSentencePerLinePkg != null) {
+            markdown-sentence-per-line = {
+              command = lib.getExe cfg.markdownSentencePerLinePkg;
+              includes = lib.mkDefault [ "*.md" ];
+            };
+          };
         };
       };
     }
