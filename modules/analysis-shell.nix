@@ -61,10 +61,12 @@
       };
 
       config = lib.optionalAttrs (options ? devshells) {
-        devshells.analysis = lib.mkIf cfg.enable {
-          inherit (cfg) motd name;
-          packages = cfg.extraPackages;
-          commands = selectedCommands ++ cfg.extraCommands;
+        devshells = lib.mkIf cfg.enable {
+          analysis = {
+            inherit (cfg) motd name;
+            packages = cfg.extraPackages;
+            commands = selectedCommands ++ cfg.extraCommands;
+          };
         };
       };
     }
