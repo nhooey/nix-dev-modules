@@ -87,6 +87,15 @@ let
     };
   };
 
+  withShadowingCheck = mkSyntheticFlake {
+    perSystem = {
+      nixDevModules.devFlakeInputShadowing = {
+        enable = true;
+        devFlakePath = ./fixtures/dev-flake-input-shadowing/compliant/dev/flake.nix;
+      };
+    };
+  };
+
   # Verify treefmtPresets scopes Prettier strictly to *.md when markdown = true,
   # yaml = false, and typescript = false (not treefmt-nix's 16-extension default).
   withTreefmtMdOnly =
@@ -128,6 +137,9 @@ in
       !(baseline.devShells.${system} ? analysis)
     ) "analysisShell.enable = false must not create devShells.analysis";
     assert lib.assertMsg (
+      !(baseline.checks.${system} or { } ? dev-flake-input-shadowing)
+    ) "devFlakeInputShadowing.enable = false must not create checks.dev-flake-input-shadowing";
+    assert lib.assertMsg (
       baselineDefaultDrv == withAnalysisDefaultDrv
     ) "analysisShell must not alter devShells.default.drvPath";
     assert lib.assertMsg (
@@ -143,4 +155,5 @@ in
     '';
 
   plansSmokeCheck = withPlansCheck.checks.${system}.plans;
+  shadowingSmokeCheck = withShadowingCheck.checks.${system}.dev-flake-input-shadowing;
 }

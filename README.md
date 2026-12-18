@@ -6,19 +6,22 @@ Designed to live strictly inside a consumer repository's `partitions.dev` (`dev/
 
 ## Exported modules and library outputs
 
-| Output                               | Purpose                                                                                                                             |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `flakeModules.default`               | Imports all four modules below with every option disabled until opted in.                                                           |
-| `flakeModules.analysis-shell`        | Defines opt-in `devshells.analysis` (`nix develop .#analysis`) without altering `devshells.default`.                                |
-| `flakeModules.treefmt-presets`       | Configures composable `treefmt-nix` defaults for Nix, shell, Markdown, Rust, Python, TypeScript, and YAML.                          |
-| `flakeModules.plans-check`           | Adds an offline `checks.plans` derivation validating declarative plan graphs via `plans check --json`.                              |
-| `flakeModules.ast-grep-checks`       | Adds an offline `checks.ast-grep` derivation running `ast-grep scan` over standalone YAML rules.                                    |
-| `lib.presets` / `lib.selectCommands` | Pure-Nix data catalog of pinned `nixpkgs` analyzers keyed by language (`core`, `rust`, `clojure`, `typescript`, `python`, `swift`). |
-| `lib.astGrepRules`                   | Store path to the standalone `rules/ast-grep/` rulepack and `sgconfig.yml`.                                                         |
+| Output                                   | Purpose                                                                                                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `flakeModules.default`                   | Imports all five modules below with every option disabled until opted in.                                                                                                |
+| `flakeModules.analysis-shell`            | Defines opt-in `devshells.analysis` (`nix develop .#analysis`) without altering `devshells.default`.                                                                     |
+| `flakeModules.treefmt-presets`           | Configures composable `treefmt-nix` defaults for Nix, shell, Markdown, Rust, Python, TypeScript, and YAML.                                                               |
+| `flakeModules.plans-check`               | Adds an offline `checks.plans` derivation validating declarative plan graphs via `plans check --json`.                                                                   |
+| `flakeModules.ast-grep-checks`           | Adds an offline `checks.ast-grep` derivation running `ast-grep scan` over standalone YAML rules.                                                                         |
+| `flakeModules.dev-flake-input-shadowing` | Adds an offline `checks.dev-flake-input-shadowing` derivation rejecting bare `nixpkgs`, `flake-parts`, or `systems` in `dev/flake.nix`.                                  |
+| `lib.presets` / `lib.selectCommands`     | Pure-Nix data catalog of pinned `nixpkgs` analyzers keyed by language (`core`, `rust`, `clojure`, `typescript`, `python`, `swift`).                                      |
+| `lib.astGrepRules`                       | Store path to the standalone `rules/ast-grep/` rulepack and `sgconfig.yml`.                                                                                              |
+| `lib.devFlakeInputShadowing`             | Pure-Nix `dev/flake.nix` shadowing linter (`checkDevFlakeInputShadowing`, `mkDevFlakeInputShadowingCheck`, `mkDevFlakeInputShadowingCommand`, `devFlakeShadowedInputs`). |
+| `lib.aggregatedFor`                      | Pure-Nix fold merging `<field>.<system>` outputs across non-infrastructure flake inputs, stripping `metaKeys` and promoting single-`default` flakes to their input name. |
 
 ## Usage inside a `dev/` partition
 
-Add `nix-dev-modules` to `dev/flake.nix` (never root `flake.nix`):
+Add `nix-dev-modules` to `dev/flake.nix` for development modules (pure-Nix library helpers such as `lib.aggregatedFor` can also be imported from root `flake.nix` because this flake isolates its own dev tools in `partitions.dev`):
 
 ```nix
 {
@@ -74,10 +77,33 @@ Enable the desired modules in `dev/flake-module.nix`:
         enable = true;
         rust = true;
       };
+      devFlakeInputShadowing.enable = true;
     };
   };
 }
 ```
+
+## Pure-Nix library helpers
+
+Merge `packages` and `legacyPackages` across aggregated flake inputs with `lib.aggregatedFor`:
+
+```nix
+let
+  aggregatedFor = inputs.nix-dev-modules.lib.aggregatedFor {
+    inherit inputs;
+    infrastructureInputs = [ "self" "nixpkgs" "flake-parts" "systems" ];
+    metaKeys = [ "default" ];
+  };
+in
+{
+  packages = aggregatedFor "packages" system;
+  legacyPackages = aggregatedFor "legacyPackages" system;
+}
+```
+
+Both `infrastructureInputs` (default `[ ]`) and `metaKeys` (default `[ "default" ]`) are optional, so callers with pre-filtered input sets or default alias handling only pass the arguments they need.
+
+Lint a `dev/flake.nix` partition outside `flakeModules.dev-flake-input-shadowing` via `lib.devFlakeInputShadowing.checkDevFlakeInputShadowing` or `lib.devFlakeInputShadowing.mkDevFlakeInputShadowingCheck`.
 
 ## Verification
 
