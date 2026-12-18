@@ -1,0 +1,14 @@
+id: rust-allow-hotspot
+snapshots:
+  "#![allow(clippy::too_many_arguments)]\n":
+    labels:
+      - source: "#![allow(clippy::too_many_arguments)]"
+        style: primary
+        start: 0
+        end: 37
+  "#[allow(dead_code)]\nfn legacy() {}\n":
+    labels:
+      - source: "#[allow(dead_code)]"
+        style: primary
+        start: 0
+        end: 19

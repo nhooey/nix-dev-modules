@@ -1,0 +1,146 @@
+id: nix-no-inline-files
+snapshots:
+  "pkgs.writeShellApplication {\n  name = \"big\";\n  text = ''\n    1\n    2\n    3\n    4\n    5\n    6\n    7\n    8\n    9\n    10\n    11\n    12\n    13\n    14\n    15\n    16\n    17\n  '';\n}\n":
+    labels:
+      - source: |-
+          ''
+              1
+              2
+              3
+              4
+              5
+              6
+              7
+              8
+              9
+              10
+              11
+              12
+              13
+              14
+              15
+              16
+              17
+            ''
+        style: primary
+        start: 54
+        end: 171
+      - source: |-
+          pkgs.writeShellApplication {
+            name = "big";
+            text = ''
+              1
+              2
+              3
+              4
+              5
+              6
+              7
+              8
+              9
+              10
+              11
+              12
+              13
+              14
+              15
+              16
+              17
+            '';
+          }
+        style: secondary
+        start: 0
+        end: 174
+      - source: text
+        style: secondary
+        start: 47
+        end: 51
+      - source: |-
+          text = ''
+              1
+              2
+              3
+              4
+              5
+              6
+              7
+              8
+              9
+              10
+              11
+              12
+              13
+              14
+              15
+              16
+              17
+            '';
+        style: secondary
+        start: 47
+        end: 172
+  "pkgs.writeShellScript \"hook\" ''\n  #!/usr/bin/env bash\n  echo hi\n''\n":
+    labels:
+      - source: |-
+          ''
+            #!/usr/bin/env bash
+            echo hi
+          ''
+        style: primary
+        start: 29
+        end: 66
+      - source: |-
+          pkgs.writeShellScript "hook" ''
+            #!/usr/bin/env bash
+            echo hi
+          ''
+        style: secondary
+        start: 0
+        end: 66
+  "pkgs.writeText \"long.txt\" ''\n  1\n  2\n  3\n  4\n  5\n  6\n  7\n  8\n  9\n  10\n  11\n  12\n  13\n  14\n  15\n  16\n  17\n''\n":
+    labels:
+      - source: |-
+          ''
+            1
+            2
+            3
+            4
+            5
+            6
+            7
+            8
+            9
+            10
+            11
+            12
+            13
+            14
+            15
+            16
+            17
+          ''
+        style: primary
+        start: 26
+        end: 107
+      - source: |-
+          pkgs.writeText "long.txt" ''
+            1
+            2
+            3
+            4
+            5
+            6
+            7
+            8
+            9
+            10
+            11
+            12
+            13
+            14
+            15
+            16
+            17
+          ''
+        style: secondary
+        start: 0
+        end: 107

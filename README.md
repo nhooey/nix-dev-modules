@@ -1,0 +1,88 @@
+# nix-dev-modules
+
+Composable pure-Nix `flake-parts` development modules for opt-in structural analysis shells (`devshells.analysis`), uniform `treefmt-nix` presets, offline `plans` checks, and `ast-grep` structural taste lints.
+
+Designed to live strictly inside a consumer repository's `partitions.dev` (`dev/flake.nix`) so downstream consumers never inherit analysis or formatting inputs in root `flake.lock`, while contributors can enter `nix develop .#analysis` to discover the project's full quality toolchain.
+
+## Exported modules and library outputs
+
+| Output                               | Purpose                                                                                                                             |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `flakeModules.default`               | Imports all four modules below with every option disabled until opted in.                                                           |
+| `flakeModules.analysis-shell`        | Defines opt-in `devshells.analysis` (`nix develop .#analysis`) without altering `devshells.default`.                                |
+| `flakeModules.treefmt-presets`       | Configures composable `treefmt-nix` defaults for Nix, shell, Markdown, Rust, Python, TypeScript, and YAML.                          |
+| `flakeModules.plans-check`           | Adds an offline `checks.plans` derivation validating declarative plan graphs via `plans check --json`.                              |
+| `flakeModules.ast-grep-checks`       | Adds an offline `checks.ast-grep` derivation running `ast-grep scan` over standalone YAML rules.                                    |
+| `lib.presets` / `lib.selectCommands` | Pure-Nix data catalog of pinned `nixpkgs` analyzers keyed by language (`core`, `rust`, `clojure`, `typescript`, `python`, `swift`). |
+| `lib.astGrepRules`                   | Store path to the standalone `rules/ast-grep/` rulepack and `sgconfig.yml`.                                                         |
+
+## Usage inside a `dev/` partition
+
+Add `nix-dev-modules` to `dev/flake.nix` (never root `flake.nix`):
+
+```nix
+{
+  inputs = {
+    dev-nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    dev-flake-parts = {
+      url = "github:hercules-ci/flake-parts";
+      inputs.nixpkgs-lib.follows = "dev-nixpkgs";
+    };
+    dev-systems.url = "github:nix-systems/default";
+    devshell = {
+      url = "github:numtide/devshell";
+      inputs.nixpkgs.follows = "dev-nixpkgs";
+    };
+    treefmt-nix = {
+      url = "github:numtide/treefmt-nix";
+      inputs.nixpkgs.follows = "dev-nixpkgs";
+    };
+    nix-dev-modules = {
+      url = "github:nhooey/nix-dev-modules";
+      inputs = {
+        nixpkgs.follows = "dev-nixpkgs";
+        flake-parts.follows = "dev-flake-parts";
+        systems.follows = "dev-systems";
+      };
+    };
+  };
+
+  outputs = _: { };
+}
+```
+
+Enable the desired modules in `dev/flake-module.nix`:
+
+```nix
+{ inputs, ... }:
+{
+  imports = [
+    inputs.devshell.flakeModule
+    inputs.treefmt-nix.flakeModule
+    inputs.nix-dev-modules.flakeModules.default
+  ];
+
+  perSystem = { pkgs, ... }: {
+    nixDevModules = {
+      analysisShell = {
+        enable = true;
+        name = "my-project-analysis";
+        languages = [ "rust" ];
+        extraPackages = [ pkgs.cargo pkgs.rustc ];
+      };
+      treefmtPresets = {
+        enable = true;
+        rust = true;
+      };
+    };
+  };
+}
+```
+
+## Verification
+
+```bash
+nix fmt
+nix flake check
+nix develop .#analysis --command menu
+```

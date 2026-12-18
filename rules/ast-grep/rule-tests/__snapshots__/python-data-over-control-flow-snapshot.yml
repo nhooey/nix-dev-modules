@@ -1,0 +1,18 @@
+id: python-data-over-control-flow
+snapshots:
+  "if kind == \"a\":\n    return 1\nelif kind == \"b\":\n    return 2\nelif kind == \"c\":\n    return 3\nelif kind == \"d\":\n    return 4\nelse:\n    return 0\n":
+    labels:
+      - source: |-
+          if kind == "a":
+              return 1
+          elif kind == "b":
+              return 2
+          elif kind == "c":
+              return 3
+          elif kind == "d":
+              return 4
+          else:
+              return 0
+        style: primary
+        start: 0
+        end: 140

@@ -1,0 +1,11 @@
+id: rust-allow-hotspot
+valid:
+  - |
+    #[derive(Debug, Clone)]
+    struct Item;
+invalid:
+  - |
+    #[allow(dead_code)]
+    fn legacy() {}
+  - |
+    #![allow(clippy::too_many_arguments)]

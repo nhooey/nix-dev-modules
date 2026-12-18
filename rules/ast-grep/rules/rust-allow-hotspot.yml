@@ -1,0 +1,8 @@
+id: rust-allow-hotspot
+language: rust
+severity: info
+message: Record #[allow(...)] attribute for structural hotspot tracking.
+rule:
+  any:
+    - pattern: "#[allow($$$ARGS)]"
+    - pattern: "#![allow($$$ARGS)]"

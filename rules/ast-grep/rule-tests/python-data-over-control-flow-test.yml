@@ -1,0 +1,24 @@
+id: python-data-over-control-flow
+valid:
+  - |
+    if kind == "a":
+        return 1
+    elif kind == "b":
+        return 2
+    else:
+        return 0
+  - |
+    table = {"a": 1, "b": 2, "c": 3, "d": 4}
+    return table.get(kind, 0)
+invalid:
+  - |
+    if kind == "a":
+        return 1
+    elif kind == "b":
+        return 2
+    elif kind == "c":
+        return 3
+    elif kind == "d":
+        return 4
+    else:
+        return 0

@@ -1,0 +1,17 @@
+id: rust-data-over-control-flow
+snapshots:
+  "fn pick(kind: &str) -> u8 {\n    if kind == \"a\" {\n        1\n    } else if kind == \"b\" {\n        2\n    } else if kind == \"c\" {\n        3\n    } else if kind == \"d\" {\n        4\n    }\n}\n":
+    labels:
+      - source: |-
+          if kind == "a" {
+                  1
+              } else if kind == "b" {
+                  2
+              } else if kind == "c" {
+                  3
+              } else if kind == "d" {
+                  4
+              }
+        style: primary
+        start: 32
+        end: 178

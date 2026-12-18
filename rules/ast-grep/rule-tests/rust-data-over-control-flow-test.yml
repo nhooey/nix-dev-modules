@@ -1,0 +1,25 @@
+id: rust-data-over-control-flow
+valid:
+  - |
+    fn pick(kind: &str) -> u8 {
+        if kind == "a" {
+            1
+        } else if kind == "b" {
+            2
+        } else {
+            0
+        }
+    }
+invalid:
+  - |
+    fn pick(kind: &str) -> u8 {
+        if kind == "a" {
+            1
+        } else if kind == "b" {
+            2
+        } else if kind == "c" {
+            3
+        } else if kind == "d" {
+            4
+        }
+    }

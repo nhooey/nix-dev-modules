@@ -1,0 +1,61 @@
+id: nix-no-inline-files
+valid:
+  - |
+    pkgs.writeText "short.txt" ''
+      line 1
+      line 2
+    ''
+  - |
+    pkgs.writeShellApplication {
+      name = "tool";
+      text = builtins.readFile ./scripts/tool.sh;
+    }
+invalid:
+  - |
+    pkgs.writeShellScript "hook" ''
+      #!/usr/bin/env bash
+      echo hi
+    ''
+  - |
+    pkgs.writeText "long.txt" ''
+      1
+      2
+      3
+      4
+      5
+      6
+      7
+      8
+      9
+      10
+      11
+      12
+      13
+      14
+      15
+      16
+      17
+    ''
+  - |
+    pkgs.writeShellApplication {
+      name = "big";
+      text = ''
+        1
+        2
+        3
+        4
+        5
+        6
+        7
+        8
+        9
+        10
+        11
+        12
+        13
+        14
+        15
+        16
+        17
+      '';
+    }

@@ -1,0 +1,26 @@
+id: python-data-over-control-flow
+language: python
+severity: warning
+message: Replace 4+ repeated literal-comparison if/elif branches with an immutable mapping or lookup table.
+rule:
+  any:
+    - pattern: |
+        if $VAR == $A:
+          $$$B1
+        elif $VAR == $B:
+          $$$B2
+        elif $VAR == $C:
+          $$$B3
+        elif $VAR == $D:
+          $$$B4
+    - pattern: |
+        if $VAR == $A:
+          $$$B1
+        elif $VAR == $B:
+          $$$B2
+        elif $VAR == $C:
+          $$$B3
+        elif $VAR == $D:
+          $$$B4
+        else:
+          $$$ELSE

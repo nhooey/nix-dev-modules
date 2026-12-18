@@ -1,0 +1,28 @@
+id: rust-data-over-control-flow
+language: rust
+severity: warning
+message: Replace 4+ repeated literal-comparison if/else-if chains with a match expression or lookup table.
+rule:
+  any:
+    - pattern: |
+        if $VAR == $A {
+          $$$B1
+        } else if $VAR == $B {
+          $$$B2
+        } else if $VAR == $C {
+          $$$B3
+        } else if $VAR == $D {
+          $$$B4
+        }
+    - pattern: |
+        if $VAR == $A {
+          $$$B1
+        } else if $VAR == $B {
+          $$$B2
+        } else if $VAR == $C {
+          $$$B3
+        } else if $VAR == $D {
+          $$$B4
+        } else {
+          $$$ELSE
+        }

@@ -1,0 +1,20 @@
+id: nix-no-inline-files
+language: nix
+severity: error
+message: Avoid embedding multi-line scripts or files inline in Nix; move them to standalone tracked files and read with builtins.readFile or pkgs.replaceVars.
+rule:
+  kind: indented_string_expression
+  regex: "(?s)(#!/|(?:[^\\n]*\\n){16})"
+  inside:
+    stopBy: end
+    any:
+      - kind: apply_expression
+        regex: "(writeText|writeShellScript|writeShellScriptBin)\\b"
+      - kind: binding
+        has:
+          field: attrpath
+          regex: "^text$"
+        inside:
+          stopBy: end
+          kind: apply_expression
+          regex: "writeShellApplication\\b"

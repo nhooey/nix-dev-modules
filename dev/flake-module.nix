@@ -1,0 +1,112 @@
+{
+  inputs,
+  self,
+  ...
+}:
+{
+  imports = [
+    inputs.devshell.flakeModule
+    inputs.treefmt-nix.flakeModule
+    self.flakeModules.default
+  ];
+
+  perSystem =
+    {
+      lib,
+      pkgs,
+      system,
+      ...
+    }:
+    let
+      syntheticConsumer = import ../tests/synthetic-consumer.nix {
+        inherit
+          inputs
+          lib
+          pkgs
+          self
+          system
+          ;
+      };
+    in
+    {
+      nixDevModules = {
+        analysisShell = {
+          enable = true;
+          name = "nix-dev-modules-analysis";
+        };
+        treefmtPresets = {
+          enable = true;
+          yaml = true;
+        };
+        astGrepChecks = {
+          enable = true;
+          src = lib.fileset.toSource {
+            root = ../.;
+            fileset = lib.fileset.unions [
+              ../dev
+              ../flake.nix
+              ../lib
+              ../modules
+              ../scripts
+              ../tests
+            ];
+          };
+        };
+      };
+
+      devshells.default = {
+        name = "nix-dev-modules-dev";
+        motd = "nix-dev-modules-dev — run 'menu' to list commands.";
+        packages = [
+          pkgs.ast-grep
+          pkgs.nix-unit
+        ];
+      };
+
+      checks = {
+        # Runs ast-grep's built-in YAML rule test suite offline.
+        ast-grep-test =
+          pkgs.runCommand "nix-dev-modules-ast-grep-test"
+            {
+              RULES_DIR = ../rules/ast-grep;
+              nativeBuildInputs = [ pkgs.ast-grep ];
+            }
+            ''
+              ast-grep test --config "$RULES_DIR/sgconfig.yml"
+              touch "$out"
+            '';
+
+        # Pure-Nix unit tests of preset catalogs and helper functions.
+        nix-unit =
+          let
+            src = lib.fileset.toSource {
+              root = ../.;
+              fileset = lib.fileset.unions [
+                ../lib
+                ../rules
+                ../tests/unit.nix
+              ];
+            };
+          in
+          pkgs.runCommand "nix-dev-modules-nix-unit"
+            {
+              nativeBuildInputs = [ pkgs.nix-unit ];
+            }
+            ''
+              export HOME="$TMPDIR"
+              nix-unit \
+                --show-trace \
+                --eval-store "$TMPDIR/store" \
+                --arg lib 'import ${inputs.nixpkgs}/lib' \
+                --arg pkgs 'import ${inputs.nixpkgs} { system = "${system}"; }' \
+                ${src}/tests/unit.nix
+              touch "$out"
+            '';
+
+        # Proves enabling analysisShell leaves devShells.default bit-for-bit identical
+        # and verifies plansCheck evaluates cleanly on a synthetic fixture.
+        analysis-shell-invariance = syntheticConsumer.invarianceCheck;
+        plans-check-smoke = syntheticConsumer.plansSmokeCheck;
+      };
+    };
+}
