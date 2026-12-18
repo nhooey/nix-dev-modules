@@ -17,6 +17,9 @@
       moduleLib = import ./lib { inherit (inputs.nixpkgs) lib; };
       analysisShellModule = import ./modules/analysis-shell.nix { inherit moduleLib; };
       astGrepChecksModule = import ./modules/ast-grep-checks.nix { inherit moduleLib; };
+      devFlakeInputShadowingModule = import ./modules/dev-flake-input-shadowing.nix {
+        inherit moduleLib;
+      };
       plansCheckModule = import ./modules/plans-check.nix;
       treefmtPresetsModule = import ./modules/treefmt-presets.nix;
     in
@@ -44,12 +47,14 @@
         flakeModules = {
           analysis-shell = analysisShellModule;
           ast-grep-checks = astGrepChecksModule;
+          dev-flake-input-shadowing = devFlakeInputShadowingModule;
           plans-check = plansCheckModule;
           treefmt-presets = treefmtPresetsModule;
           default = {
             imports = [
               analysisShellModule
               astGrepChecksModule
+              devFlakeInputShadowingModule
               plansCheckModule
               treefmtPresetsModule
             ];

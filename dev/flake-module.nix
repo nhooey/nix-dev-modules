@@ -34,6 +34,7 @@
           enable = true;
           name = "nix-dev-modules-analysis";
         };
+        devFlakeInputShadowing.enable = true;
         treefmtPresets = {
           enable = true;
           yaml = true;
@@ -84,6 +85,7 @@
               fileset = lib.fileset.unions [
                 ../lib
                 ../rules
+                ../tests/fixtures
                 ../tests/unit.nix
               ];
             };
@@ -104,9 +106,15 @@
             '';
 
         # Proves enabling analysisShell leaves devShells.default bit-for-bit identical
-        # and verifies plansCheck evaluates cleanly on a synthetic fixture.
+        # and verifies plansCheck and devFlakeInputShadowing evaluate cleanly on synthetic fixtures.
         analysis-shell-invariance = syntheticConsumer.invarianceCheck;
         plans-check-smoke = syntheticConsumer.plansSmokeCheck;
+        dev-flake-input-shadowing-smoke = syntheticConsumer.shadowingSmokeCheck;
+        dev-flake-input-shadowing-tests = import ../tests/dev-flake-input-shadowing.nix {
+          inherit pkgs;
+          inherit (self.lib) devFlakeInputShadowing;
+          fixturesRoot = ../tests/fixtures/dev-flake-input-shadowing;
+        };
       };
     };
 }
