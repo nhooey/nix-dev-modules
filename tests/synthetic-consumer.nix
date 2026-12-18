@@ -125,6 +125,9 @@ in
 {
   invarianceCheck =
     assert lib.assertMsg (
+      !(baseline.devShells.${system} ? analysis)
+    ) "analysisShell.enable = false must not create devShells.analysis";
+    assert lib.assertMsg (
       baselineDefaultDrv == withAnalysisDefaultDrv
     ) "analysisShell must not alter devShells.default.drvPath";
     assert lib.assertMsg (
