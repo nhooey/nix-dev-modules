@@ -1,0 +1,55 @@
+id: bash-no-inline-heredoc-files
+valid:
+  - |
+    usage() {
+      cat <<'EOF'
+    Usage: tool [OPTIONS]
+
+    Options:
+      -h, --help  Show help
+      -v          Verbose output
+      -q          Quiet output
+      -n          Dry run
+    EOF
+    }
+  - |
+    cat >&2 <<EOF
+    Command failed with partial state update.
+    Line 2
+    Line 3
+    Line 4
+    Line 5
+    Line 6
+    Line 7
+    EOF
+  - |
+    cat >small.txt <<'EOF'
+    line 1
+    line 2
+    EOF
+  - |
+    cp "$FIXTURES_DIR/stub.sh" "$TMPDIR/bin/stub"
+invalid:
+  - |
+    cat >"$TMPDIR/bin/stub" <<'EOF'
+    #!/usr/bin/env bash
+    echo ok
+    EOF
+  - |
+    cat >"$TMPDIR/config.toml" <<'EOF'
+    a = 1
+    b = 2
+    c = 3
+    d = 4
+    e = 5
+    f = 6
+    EOF
+  - |
+    tee "$TMPDIR/config.yaml" <<'EOF'
+    a: 1
+    b: 2
+    c: 3
+    d: 4
+    e: 5
+    f: 6
+    EOF
