@@ -81,6 +81,9 @@ Enable the desired modules in `dev/flake-module.nix`:
 
 ## Verification
 
+- Setting `treefmtPresets.markdown = false` disables Prettier on `*.md` without disabling `markdownSentencePerLinePkg` when provided.
+- Setting `treefmtPresets.shfmtIndent = 0` preserves tab indentation for repositories migrating from bare `treefmt-nix` defaults.
+
 ```bash
 nix fmt
 nix flake check
