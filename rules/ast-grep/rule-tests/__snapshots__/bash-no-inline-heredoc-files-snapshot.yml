@@ -1,0 +1,70 @@
+id: bash-no-inline-heredoc-files
+snapshots:
+  "cat >\"$TMPDIR/bin/stub\" <<'EOF'\n#!/usr/bin/env bash\necho ok\nEOF\n":
+    labels:
+      - source: |
+          #!/usr/bin/env bash
+          echo ok
+        style: primary
+        start: 32
+        end: 60
+  "cat >\"$TMPDIR/config.toml\" <<'EOF'\na = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\nEOF\n":
+    labels:
+      - source: |
+          a = 1
+          b = 2
+          c = 3
+          d = 4
+          e = 5
+          f = 6
+        style: primary
+        start: 35
+        end: 71
+      - source: '>"$TMPDIR/config.toml"'
+        style: secondary
+        start: 4
+        end: 26
+      - source: |-
+          cat >"$TMPDIR/config.toml" <<'EOF'
+          a = 1
+          b = 2
+          c = 3
+          d = 4
+          e = 5
+          f = 6
+          EOF
+        style: secondary
+        start: 0
+        end: 74
+  "tee \"$TMPDIR/config.yaml\" <<'EOF'\na: 1\nb: 2\nc: 3\nd: 4\ne: 5\nf: 6\nEOF\n":
+    labels:
+      - source: |
+          a: 1
+          b: 2
+          c: 3
+          d: 4
+          e: 5
+          f: 6
+        style: primary
+        start: 34
+        end: 64
+      - source: tee
+        style: secondary
+        start: 0
+        end: 3
+      - source: tee "$TMPDIR/config.yaml"
+        style: secondary
+        start: 0
+        end: 25
+      - source: |-
+          tee "$TMPDIR/config.yaml" <<'EOF'
+          a: 1
+          b: 2
+          c: 3
+          d: 4
+          e: 5
+          f: 6
+          EOF
+        style: secondary
+        start: 0
+        end: 67

@@ -1,0 +1,16 @@
+id: bash-no-inline-embedded-program
+language: bash
+severity: error
+message: Avoid embedding multi-line awk, python, perl, ruby, or node programs inline in shell; move them to standalone tracked files or the repository primary language.
+rule:
+  any:
+    - kind: raw_string
+    - kind: string
+  regex: "(?s)(?:[^\\n]*\\n){15}"
+  inside:
+    stopBy: end
+    kind: command
+    has:
+      field: name
+      kind: command_name
+      regex: "^(awk|gawk|mawk|nawk|python|python3|perl|ruby|node)$"

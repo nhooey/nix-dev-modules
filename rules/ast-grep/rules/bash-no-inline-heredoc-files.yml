@@ -1,0 +1,25 @@
+id: bash-no-inline-heredoc-files
+language: bash
+severity: error
+message: Avoid writing inline scripts or multi-line files via shell heredocs; keep fixtures and stubs in standalone tracked files.
+rule:
+  kind: heredoc_body
+  any:
+    - regex: "#!/"
+    - all:
+        - regex: "(?s)(?:[^\\n]*\\n){6}"
+        - inside:
+            stopBy: end
+            kind: redirected_statement
+            any:
+              - has:
+                  kind: file_redirect
+                  not:
+                    regex: "^[0-9]*>&"
+              - has:
+                  field: body
+                  kind: command
+                  has:
+                    field: name
+                    kind: command_name
+                    regex: "^tee$"
