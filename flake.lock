@@ -1,5 +1,31 @@
 {
   "nodes": {
+    "clojure-repl-nix": {
+      "inputs": {
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "systems": [
+          "systems"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797799328,
+        "narHash": "sha256-eJxaqImsf1e3LDJsiOcSFtsnmyuh85B1n6dPu3AJGeo=",
+        "owner": "nhooey",
+        "repo": "clojure-repl-nix",
+        "rev": "a0e2494610361ff122ecbf0c5a35a9c1114f8753",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nhooey",
+        "repo": "clojure-repl-nix",
+        "type": "github"
+      }
+    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": [
@@ -38,6 +64,7 @@
     },
     "root": {
       "inputs": {
+        "clojure-repl-nix": "clojure-repl-nix",
         "flake-parts": "flake-parts",
         "nixpkgs": "nixpkgs",
         "systems": "systems"
