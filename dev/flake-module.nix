@@ -35,6 +35,7 @@
           name = "nix-dev-modules-analysis";
         };
         devFlakeInputShadowing.enable = true;
+        flakeLockHygiene.enable = true;
         treefmtPresets = {
           enable = true;
           yaml = true;
@@ -115,6 +116,13 @@
           inherit pkgs;
           inherit (self.lib) devFlakeInputShadowing;
           fixturesRoot = ../tests/fixtures/dev-flake-input-shadowing;
+        };
+        flake-lock-hygiene-smoke = syntheticConsumer.flakeLockHygieneSmokeCheck;
+        flake-lock-hygiene-standalone-smoke = syntheticConsumer.flakeLockHygieneStandaloneSmokeCheck;
+        flake-lock-hygiene-tests = import ../tests/flake-lock-hygiene.nix {
+          inherit pkgs;
+          inherit (self.lib) flakeLockHygiene;
+          fixturesRoot = ../tests/fixtures/flake-lock-hygiene;
         };
       };
     };

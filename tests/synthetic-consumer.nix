@@ -96,6 +96,40 @@ let
     };
   };
 
+  withFlakeLockHygieneCheck = mkSyntheticFlake {
+    perSystem = {
+      nixDevModules.flakeLockHygiene = {
+        enable = true;
+        lockFile = ./fixtures/flake-lock-hygiene/clean.json;
+      };
+    };
+  };
+
+  withFlakeLockHygieneStandalone =
+    inputs.flake-parts.lib.mkFlake
+      {
+        inputs = syntheticInputs // {
+          self = {
+            outPath = ../.;
+            inputs = syntheticInputs;
+          };
+        };
+      }
+      {
+        systems = [ system ];
+        imports = [
+          self.flakeModules.flake-lock-hygiene
+          {
+            perSystem = {
+              nixDevModules.flakeLockHygiene = {
+                enable = true;
+                lockFile = ./fixtures/flake-lock-hygiene/clean.json;
+              };
+            };
+          }
+        ];
+      };
+
   stubClojurePkg = pkgs.writeShellApplication {
     name = "clojure";
     text = ''
@@ -195,6 +229,9 @@ in
       !(baseline.checks.${system} or { } ? dev-flake-input-shadowing)
     ) "devFlakeInputShadowing.enable = false must not create checks.dev-flake-input-shadowing";
     assert lib.assertMsg (
+      !(baseline.checks.${system} or { } ? flake-lock-hygiene)
+    ) "flakeLockHygiene.enable = false must not create checks.flake-lock-hygiene";
+    assert lib.assertMsg (
       !(baseline.checks.${system} or { } ? clj-skill)
     ) "clojureRepl.enable = false must not create checks.clj-skill";
     assert lib.assertMsg (
@@ -234,5 +271,8 @@ in
 
   plansSmokeCheck = withPlansCheck.checks.${system}.plans;
   shadowingSmokeCheck = withShadowingCheck.checks.${system}.dev-flake-input-shadowing;
+  flakeLockHygieneSmokeCheck = withFlakeLockHygieneCheck.checks.${system}.flake-lock-hygiene;
+  flakeLockHygieneStandaloneSmokeCheck =
+    withFlakeLockHygieneStandalone.checks.${system}.flake-lock-hygiene;
   clojureReplSkillCheck = withClojureReplDefault.checks.${system}.clj-skill;
 }

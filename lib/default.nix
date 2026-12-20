@@ -3,6 +3,7 @@ let
   aggregatedFor = import ./aggregated-for.nix { inherit lib; };
   astGrepRules = ../rules/ast-grep;
   devFlakeInputShadowing = import ./dev-flake-input-shadowing.nix { inherit lib; };
+  flakeLockHygiene = import ./flake-lock-hygiene.nix { inherit lib; };
 
   # Declarative analyzer preset catalog keyed by language slug.
   # Every `attr` names a package in nixpkgs; `darwinOnly` gates macOS tools.
@@ -150,6 +151,7 @@ in
     aggregatedFor
     astGrepRules
     devFlakeInputShadowing
+    flakeLockHygiene
     presets
     selectCommands
     supportedLanguages

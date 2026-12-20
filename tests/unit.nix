@@ -29,6 +29,42 @@ let
   );
   bareAllShadowing = shadowing.checkDevFlakeInputShadowing (fixturesRoot + "/bare-all/dev/flake.nix");
 
+  hygiene = moduleLib.flakeLockHygiene;
+  lockFixturesRoot = ./fixtures/flake-lock-hygiene;
+  readLockFixture = name: builtins.fromJSON (builtins.readFile (lockFixturesRoot + "/${name}.json"));
+
+  cleanLockData = readLockFixture "clean";
+  leakedDevLockData = readLockFixture "leaked-dev-inputs";
+  duplicateInfraLockData = readLockFixture "duplicate-infra";
+  forbiddenAggregatorLockData = readLockFixture "forbidden-aggregator";
+  excessiveFlakeFalseLockData = readLockFixture "excessive-flake-false";
+
+  fiveFlakeFalseLockData = {
+    root = "root";
+    nodes = {
+      root.inputs = { };
+      src-1.flake = false;
+      src-2.flake = false;
+      src-3.flake = false;
+      src-4.flake = false;
+      src-5.flake = false;
+    };
+  };
+
+  leakedDevResult = hygiene.checkLockData { lockData = leakedDevLockData; };
+  leakedDevPartialOptOut = hygiene.checkLockData {
+    lockData = leakedDevLockData;
+    allowedDevInputs = [
+      "devshell"
+      "treefmt-nix"
+      "pre-commit-hooks"
+    ];
+  };
+  duplicateInfraResult = hygiene.checkLockData { lockData = duplicateInfraLockData; };
+  forbiddenAggregatorResult = hygiene.checkLockData { lockData = forbiddenAggregatorLockData; };
+  excessiveFlakeFalseResult = hygiene.checkLockData { lockData = excessiveFlakeFalseLockData; };
+  missingLockResult = hygiene.checkLockFile { lockFile = lockFixturesRoot + "/missing.json"; };
+
   fakePackageInputs = {
     # Only `default`: promoted to the input's name.
     single.packages.sys.default = "single-default";
@@ -275,5 +311,241 @@ in
   testAggregatedForEmptyInputsReturnsEmpty = {
     expr = moduleLib.aggregatedFor { inputs = { }; } "packages" "sys";
     expected = { };
+  };
+
+  testFlakeLockHygieneCleanLockPasses = {
+    expr = hygiene.checkLockData { lockData = cleanLockData; };
+    expected = {
+      ok = true;
+      findings = [ ];
+    };
+  };
+
+  testFlakeLockHygieneCleanLockFilePasses = {
+    expr = hygiene.checkLockFile { lockFile = lockFixturesRoot + "/clean.json"; };
+    expected = {
+      ok = true;
+      findings = [ ];
+    };
+  };
+
+  testFlakeLockHygieneMissingLockFileRejected = {
+    expr = {
+      inherit (missingLockResult) ok;
+      codes = map (f: f.code) missingLockResult.findings;
+    };
+    expected = {
+      ok = false;
+      codes = [ "missing-lock-file" ];
+    };
+  };
+
+  testFlakeLockHygieneLeakedDevInputsRejected = {
+    expr = {
+      inherit (leakedDevResult) ok;
+      codes = lib.unique (map (f: f.code) leakedDevResult.findings);
+      nodes = map (f: f.node) leakedDevResult.findings;
+    };
+    expected = {
+      ok = false;
+      codes = [ "leaked-dev-input" ];
+      nodes = [
+        "devshell"
+        "git-hooks"
+        "nix-unit"
+        "pre-commit-hooks"
+        "treefmt-nix"
+      ];
+    };
+  };
+
+  testFlakeLockHygieneAllowedDevInputsPartialOptOut = {
+    expr = {
+      inherit (leakedDevPartialOptOut) ok;
+      nodes = map (f: f.node) leakedDevPartialOptOut.findings;
+    };
+    expected = {
+      ok = false;
+      nodes = [
+        "git-hooks"
+        "nix-unit"
+      ];
+    };
+  };
+
+  testFlakeLockHygieneAllowedDevInputsFullOptOut = {
+    expr = hygiene.checkLockData {
+      lockData = leakedDevLockData;
+      allowedDevInputs = [
+        "devshell"
+        "git-hooks.nix"
+        "nix-unit"
+        "pre-commit-hooks.nix"
+        "treefmt-nix"
+      ];
+    };
+    expected = {
+      ok = true;
+      findings = [ ];
+    };
+  };
+
+  testFlakeLockHygieneDuplicateInfraRejected = {
+    expr = {
+      inherit (duplicateInfraResult) ok;
+      codes = lib.unique (map (f: f.code) duplicateInfraResult.findings);
+      nodes = map (f: f.node) duplicateInfraResult.findings;
+      mentionsBothFlakeParts = lib.hasInfix "`flake-parts_2`" (builtins.elemAt duplicateInfraResult.findings 0)
+      .message;
+      mentionsBothSystems = lib.hasInfix "`systems_2`" (builtins.elemAt duplicateInfraResult.findings 1)
+      .message;
+    };
+    expected = {
+      ok = false;
+      codes = [ "duplicate-infra-input" ];
+      nodes = [
+        "flake-parts"
+        "systems"
+      ];
+      mentionsBothFlakeParts = true;
+      mentionsBothSystems = true;
+    };
+  };
+
+  testFlakeLockHygieneAllowedDuplicateReposOptOut = {
+    expr = {
+      byCanonicalNames = hygiene.checkLockData {
+        lockData = duplicateInfraLockData;
+        allowedDuplicateRepos = [
+          "flake-parts"
+          "systems"
+        ];
+      };
+      byRepoName = hygiene.checkLockData {
+        lockData = duplicateInfraLockData;
+        allowedDuplicateRepos = [
+          "flake-parts"
+          "default"
+        ];
+      };
+    };
+    expected = {
+      byCanonicalNames = {
+        ok = true;
+        findings = [ ];
+      };
+      byRepoName = {
+        ok = true;
+        findings = [ ];
+      };
+    };
+  };
+
+  testFlakeLockHygieneForbiddenAggregatorRejected = {
+    expr = {
+      inherit (forbiddenAggregatorResult) ok;
+      codes = lib.unique (map (f: f.code) forbiddenAggregatorResult.findings);
+      nodes = map (f: f.node) forbiddenAggregatorResult.findings;
+    };
+    expected = {
+      ok = false;
+      codes = [ "forbidden-aggregator" ];
+      nodes = [
+        "agent-skills-nixpkgs"
+        "nur"
+      ];
+    };
+  };
+
+  testFlakeLockHygieneForbidAggregatorsDisabled = {
+    expr = hygiene.checkLockData {
+      lockData = forbiddenAggregatorLockData;
+      forbidAggregators = false;
+    };
+    expected = {
+      ok = true;
+      findings = [ ];
+    };
+  };
+
+  testFlakeLockHygieneCustomForbiddenAggregators = {
+    expr =
+      let
+        res = hygiene.checkLockData {
+          lockData = forbiddenAggregatorLockData;
+          forbiddenAggregators = [ "agent-skills-nixpkgs" ];
+        };
+      in
+      {
+        inherit (res) ok;
+        nodes = map (f: f.node) res.findings;
+      };
+    expected = {
+      ok = false;
+      nodes = [ "agent-skills-nixpkgs" ];
+    };
+  };
+
+  testFlakeLockHygieneFlakeFalseAtLimitPasses = {
+    expr = hygiene.checkLockData { lockData = fiveFlakeFalseLockData; };
+    expected = {
+      ok = true;
+      findings = [ ];
+    };
+  };
+
+  testFlakeLockHygieneExcessiveFlakeFalseRejected = {
+    expr = {
+      inherit (excessiveFlakeFalseResult) ok;
+      codes = map (f: f.code) excessiveFlakeFalseResult.findings;
+      mentionsNpins = lib.hasInfix "`npins`" (builtins.head excessiveFlakeFalseResult.findings).message;
+    };
+    expected = {
+      ok = false;
+      codes = [ "excessive-flake-false-sources" ];
+      mentionsNpins = true;
+    };
+  };
+
+  testFlakeLockHygieneMaxFlakeFalseThresholdControls = {
+    expr = {
+      raisedLimit = hygiene.checkLockData {
+        lockData = excessiveFlakeFalseLockData;
+        maxFlakeFalseSources = 6;
+      };
+      disabledLimit = hygiene.checkLockData {
+        lockData = excessiveFlakeFalseLockData;
+        maxFlakeFalseSources = null;
+      };
+    };
+    expected = {
+      raisedLimit = {
+        ok = true;
+        findings = [ ];
+      };
+      disabledLimit = {
+        ok = true;
+        findings = [ ];
+      };
+    };
+  };
+
+  testFlakeLockHygieneFormatFindings = {
+    expr = {
+      empty = hygiene.formatFindings { findings = [ ]; };
+      formatted = hygiene.formatFindings {
+        findings = [
+          {
+            code = "leaked-dev-input";
+            node = "devshell";
+            message = "Leaked dev input.";
+          }
+        ];
+      };
+    };
+    expected = {
+      empty = "";
+      formatted = "Error: flake.lock hygiene check failed:\n- [leaked-dev-input] (devshell) Leaked dev input.";
+    };
   };
 }

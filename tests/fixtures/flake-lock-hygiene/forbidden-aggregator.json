@@ -1,0 +1,34 @@
+{
+  "nodes": {
+    "agent-skills-nixpkgs": {
+      "locked": {
+        "owner": "example",
+        "repo": "agent-skills-nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nur": {
+      "locked": {
+        "owner": "example",
+        "repo": "nur-packages",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "agent-skills-nixpkgs": "agent-skills-nixpkgs",
+        "nixpkgs": "nixpkgs",
+        "nur": "nur"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
