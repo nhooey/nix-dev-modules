@@ -103,13 +103,6 @@ let
     '';
   };
 
-  stubCljSkillPkg = pkgs.writeShellApplication {
-    name = "clj-skill";
-    text = ''
-      printf 'stub-clj-skill %s\n' "$*"
-    '';
-  };
-
   withClojureReplDefault = mkSyntheticFlake {
     perSystem =
       { config, ... }:
@@ -117,7 +110,6 @@ let
         clojureRepl = {
           enable = true;
           clojurePackage = stubClojurePkg;
-          cljSkillPackage = stubCljSkillPkg;
         };
         legacyPackages = {
           replCommandNames = map (c: c.name) (
@@ -214,12 +206,17 @@ in
         "repl-test"
       ]
     ) "flakeModules.default must expose options.clojureRepl from clojure-repl-nix";
-    assert lib.assertMsg (
-      withClojureReplStandalone.legacyPackages.${system}.replCommandNames == [
-        "repl"
-        "repl-nrepl"
-      ]
-    ) "flakeModules.clojure-repl must expose options.clojureRepl when imported standalone";
+    assert lib.assertMsg
+      (
+        withClojureReplStandalone.legacyPackages.${system}.replCommandNames == [
+          "clj-skill"
+          "repl"
+          "repl-eval"
+          "repl-nrepl"
+          "repl-test"
+        ]
+      )
+      "flakeModules.clojure-repl must expose options.clojureRepl with clj-skill by default when imported standalone";
     assert lib.assertMsg (
       baselineDefaultDrv == withAnalysisDefaultDrv
     ) "analysisShell must not alter devShells.default.drvPath";
