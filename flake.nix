@@ -17,6 +17,7 @@
       moduleLib = import ./lib { inherit (inputs.nixpkgs) lib; };
       analysisShellModule = import ./modules/analysis-shell.nix { inherit moduleLib; };
       astGrepChecksModule = import ./modules/ast-grep-checks.nix { inherit moduleLib; };
+      clojureReplModule = import ./modules/clojure-repl.nix;
       devFlakeInputShadowingModule = import ./modules/dev-flake-input-shadowing.nix {
         inherit moduleLib;
       };
@@ -47,6 +48,7 @@
         flakeModules = {
           analysis-shell = analysisShellModule;
           ast-grep-checks = astGrepChecksModule;
+          clojure-repl = clojureReplModule;
           dev-flake-input-shadowing = devFlakeInputShadowingModule;
           plans-check = plansCheckModule;
           treefmt-presets = treefmtPresetsModule;
@@ -54,6 +56,7 @@
             imports = [
               analysisShellModule
               astGrepChecksModule
+              clojureReplModule
               devFlakeInputShadowingModule
               plansCheckModule
               treefmtPresetsModule
