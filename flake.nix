@@ -9,6 +9,14 @@
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
     systems.url = "github:nix-systems/default";
+    clojure-repl-nix = {
+      url = "github:nhooey/clojure-repl-nix";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        flake-parts.follows = "flake-parts";
+        systems.follows = "systems";
+      };
+    };
   };
 
   outputs =
@@ -17,7 +25,6 @@
       moduleLib = import ./lib { inherit (inputs.nixpkgs) lib; };
       analysisShellModule = import ./modules/analysis-shell.nix { inherit moduleLib; };
       astGrepChecksModule = import ./modules/ast-grep-checks.nix { inherit moduleLib; };
-      clojureReplModule = import ./modules/clojure-repl.nix;
       devFlakeInputShadowingModule = import ./modules/dev-flake-input-shadowing.nix {
         inherit moduleLib;
       };
@@ -48,7 +55,7 @@
         flakeModules = {
           analysis-shell = analysisShellModule;
           ast-grep-checks = astGrepChecksModule;
-          clojure-repl = clojureReplModule;
+          clojure-repl = inputs.clojure-repl-nix.flakeModules.default;
           dev-flake-input-shadowing = devFlakeInputShadowingModule;
           plans-check = plansCheckModule;
           treefmt-presets = treefmtPresetsModule;
@@ -56,7 +63,7 @@
             imports = [
               analysisShellModule
               astGrepChecksModule
-              clojureReplModule
+              inputs.clojure-repl-nix.flakeModules.default
               devFlakeInputShadowingModule
               plansCheckModule
               treefmtPresetsModule

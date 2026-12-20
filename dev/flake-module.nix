@@ -109,7 +109,6 @@
         # and verifies plansCheck and devFlakeInputShadowing evaluate cleanly on synthetic fixtures.
         analysis-shell-invariance = syntheticConsumer.invarianceCheck;
         clojure-repl-skill-smoke = syntheticConsumer.clojureReplSkillCheck;
-        clojure-repl-wrappers-smoke = syntheticConsumer.clojureReplWrappersCheck;
         plans-check-smoke = syntheticConsumer.plansSmokeCheck;
         dev-flake-input-shadowing-smoke = syntheticConsumer.shadowingSmokeCheck;
         dev-flake-input-shadowing-tests = import ../tests/dev-flake-input-shadowing.nix {
