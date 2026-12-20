@@ -2,6 +2,7 @@
   "nodes": {
     "clojure-repl-nix": {
       "inputs": {
+        "clojure-skills-src": "clojure-skills-src",
         "flake-parts": [
           "flake-parts"
         ],
@@ -13,16 +14,32 @@
         ]
       },
       "locked": {
-        "lastModified": 1797799328,
-        "narHash": "sha256-eJxaqImsf1e3LDJsiOcSFtsnmyuh85B1n6dPu3AJGeo=",
+        "lastModified": 1797803456,
+        "narHash": "sha256-rIu9VzCvqsqCmNupvvZGcDnYmdaFt3T7/iHCX9xxxh0=",
         "owner": "nhooey",
         "repo": "clojure-repl-nix",
-        "rev": "a0e2494610361ff122ecbf0c5a35a9c1114f8753",
+        "rev": "c7ef95749d8b85eb93f19d3d36c81ba8e7a0c050",
         "type": "github"
       },
       "original": {
         "owner": "nhooey",
         "repo": "clojure-repl-nix",
+        "type": "github"
+      }
+    },
+    "clojure-skills-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792595291,
+        "narHash": "sha256-NQIlMJaFkPqLmmrrzHvURd0YaixcH/a6T76ZQSTF/LU=",
+        "owner": "chaploud",
+        "repo": "clojure-skills",
+        "rev": "75e51ea7fcfceff83a01824eb704bcf87a953582",
+        "type": "github"
+      },
+      "original": {
+        "owner": "chaploud",
+        "repo": "clojure-skills",
         "type": "github"
       }
     },
