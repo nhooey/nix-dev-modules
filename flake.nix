@@ -28,6 +28,9 @@
       devFlakeInputShadowingModule = import ./modules/dev-flake-input-shadowing.nix {
         inherit moduleLib;
       };
+      flakeLockHygieneModule = import ./modules/flake-lock-hygiene.nix {
+        inherit moduleLib;
+      };
       plansCheckModule = import ./modules/plans-check.nix;
       treefmtPresetsModule = import ./modules/treefmt-presets.nix;
     in
@@ -57,6 +60,7 @@
           ast-grep-checks = astGrepChecksModule;
           clojure-repl = inputs.clojure-repl-nix.flakeModules.default;
           dev-flake-input-shadowing = devFlakeInputShadowingModule;
+          flake-lock-hygiene = flakeLockHygieneModule;
           plans-check = plansCheckModule;
           treefmt-presets = treefmtPresetsModule;
           default = {
@@ -65,6 +69,7 @@
               astGrepChecksModule
               inputs.clojure-repl-nix.flakeModules.default
               devFlakeInputShadowingModule
+              flakeLockHygieneModule
               plansCheckModule
               treefmtPresetsModule
             ];

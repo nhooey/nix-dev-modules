@@ -1,0 +1,72 @@
+{
+  "nodes": {
+    "nixpkgs": {
+      "locked": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nixpkgs": "nixpkgs",
+        "src-1": "src-1",
+        "src-2": "src-2",
+        "src-3": "src-3",
+        "src-4": "src-4",
+        "src-5": "src-5",
+        "src-6": "src-6"
+      }
+    },
+    "src-1": {
+      "flake": false,
+      "locked": {
+        "owner": "example",
+        "repo": "src-1",
+        "type": "github"
+      }
+    },
+    "src-2": {
+      "flake": false,
+      "locked": {
+        "owner": "example",
+        "repo": "src-2",
+        "type": "github"
+      }
+    },
+    "src-3": {
+      "flake": false,
+      "locked": {
+        "owner": "example",
+        "repo": "src-3",
+        "type": "github"
+      }
+    },
+    "src-4": {
+      "flake": false,
+      "locked": {
+        "owner": "example",
+        "repo": "src-4",
+        "type": "github"
+      }
+    },
+    "src-5": {
+      "flake": false,
+      "locked": {
+        "owner": "example",
+        "repo": "src-5",
+        "type": "github"
+      }
+    },
+    "src-6": {
+      "flake": false,
+      "locked": {
+        "owner": "example",
+        "repo": "src-6",
+        "type": "github"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

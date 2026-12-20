@@ -1,0 +1,54 @@
+{
+  "nodes": {
+    "flake-parts": {
+      "locked": {
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "type": "github"
+      }
+    },
+    "flake-parts_2": {
+      "locked": {
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "type": "github"
+      }
+    },
+    "other-default": {
+      "locked": {
+        "owner": "example",
+        "repo": "default",
+        "type": "github"
+      }
+    },
+    "other-default_2": {
+      "locked": {
+        "owner": "example",
+        "repo": "default",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "flake-parts": "flake-parts",
+        "systems": "systems"
+      }
+    },
+    "systems": {
+      "locked": {
+        "owner": "nix-systems",
+        "repo": "default",
+        "type": "github"
+      }
+    },
+    "systems_2": {
+      "locked": {
+        "owner": "nix-systems",
+        "repo": "default",
+        "type": "github"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

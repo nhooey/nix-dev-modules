@@ -8,16 +8,18 @@ Designed to live strictly inside a consumer repository's `partitions.dev` (`dev/
 
 | Output                                   | Purpose                                                                                                                                                                                                                                                                               |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `flakeModules.default`                   | Imports all six modules below with every option disabled until opted in.                                                                                                                                                                                                              |
+| `flakeModules.default`                   | Imports all seven modules below with every option disabled until opted in.                                                                                                                                                                                                            |
 | `flakeModules.analysis-shell`            | Defines opt-in `devshells.analysis` (`nix develop .#analysis`) without altering `devshells.default`.                                                                                                                                                                                  |
 | `flakeModules.clojure-repl`              | Re-exports standalone `github:nhooey/clojure-repl-nix`, augmenting a `devshell` with Clojure warm-REPL commands (`repl`, `repl-nrepl`, `clj-skill`, `repl-eval`, `repl-test`, with `clj-skill` shipped by default), tooling packages, and an offline smoke check under `clojureRepl`. |
 | `flakeModules.treefmt-presets`           | Configures composable `treefmt-nix` defaults for Nix, shell, Markdown, Rust, Python, TypeScript, and YAML.                                                                                                                                                                            |
 | `flakeModules.plans-check`               | Adds an offline `checks.plans` derivation validating declarative plan graphs via `plans check --json`.                                                                                                                                                                                |
 | `flakeModules.ast-grep-checks`           | Adds an offline `checks.ast-grep` derivation running `ast-grep scan` over standalone YAML rules.                                                                                                                                                                                      |
 | `flakeModules.dev-flake-input-shadowing` | Adds an offline `checks.dev-flake-input-shadowing` derivation rejecting bare `nixpkgs`, `flake-parts`, or `systems` in `dev/flake.nix`.                                                                                                                                               |
+| `flakeModules.flake-lock-hygiene`        | Adds an offline `checks.flake-lock-hygiene` derivation rejecting leaked dev inputs, duplicate `flake-parts`/`systems` pins, forbidden aggregators, and excessive `flake = false` sources in root `flake.lock`.                                                                        |
 | `lib.presets` / `lib.selectCommands`     | Pure-Nix data catalog of pinned `nixpkgs` analyzers keyed by language (`core`, `rust`, `clojure`, `typescript`, `python`, `swift`).                                                                                                                                                   |
 | `lib.astGrepRules`                       | Store path to the standalone `rules/ast-grep/` rulepack and `sgconfig.yml`.                                                                                                                                                                                                           |
 | `lib.devFlakeInputShadowing`             | Pure-Nix `dev/flake.nix` shadowing linter (`checkDevFlakeInputShadowing`, `mkDevFlakeInputShadowingCheck`, `mkDevFlakeInputShadowingCommand`, `devFlakeShadowedInputs`).                                                                                                              |
+| `lib.flakeLockHygiene`                   | Pure-Nix root `flake.lock` hygiene analyzer (`checkLockData`, `checkLockFile`, `formatFindings`, `mkFlakeLockHygieneCheck`, `mkFlakeLockHygieneCommand`, `defaultDevInputRepos`, `defaultForbiddenAggregators`, `defaultMaxFlakeFalseSources`).                                       |
 | `lib.aggregatedFor`                      | Pure-Nix fold merging `<field>.<system>` outputs across non-infrastructure flake inputs, stripping `metaKeys` and promoting single-`default` flakes to their input name.                                                                                                              |
 
 ## Usage inside a `dev/` partition
@@ -83,6 +85,7 @@ Enable the desired modules in `dev/flake-module.nix`:
         rust = true;
       };
       devFlakeInputShadowing.enable = true;
+      flakeLockHygiene.enable = true;
     };
   };
 }
@@ -128,6 +131,9 @@ in
 Both `infrastructureInputs` (default `[ ]`) and `metaKeys` (default `[ "default" ]`) are optional, so callers with pre-filtered input sets or default alias handling only pass the arguments they need.
 
 Lint a `dev/flake.nix` partition outside `flakeModules.dev-flake-input-shadowing` via `lib.devFlakeInputShadowing.checkDevFlakeInputShadowing` or `lib.devFlakeInputShadowing.mkDevFlakeInputShadowingCheck`.
+
+Lint a root `flake.lock` outside `flakeModules.flake-lock-hygiene` via `lib.flakeLockHygiene.checkLockData`, `lib.flakeLockHygiene.checkLockFile`, or `lib.flakeLockHygiene.mkFlakeLockHygieneCheck`.
+Under `nixDevModules.flakeLockHygiene`, configure `lockFile`, `allowedDevInputs`, `forbidAggregators`, `forbiddenAggregators`, `allowedDuplicateRepos`, and `maxFlakeFalseSources` (set `null` to disable the `flake = false` source count check).
 
 ## Verification
 
