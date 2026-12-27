@@ -9,6 +9,7 @@ let
     "pre-commit-hooks.nix"
     "git-hooks.nix"
     "nix-unit"
+    "nix-perf"
   ];
 
   defaultForbiddenAggregators = [

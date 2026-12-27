@@ -17,6 +17,10 @@
         systems.follows = "systems";
       };
     };
+    nix-perf = {
+      url = "github:nhooey/nix-perf";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -61,6 +65,7 @@
           clojure-repl = inputs.clojure-repl-nix.flakeModules.default;
           dev-flake-input-shadowing = devFlakeInputShadowingModule;
           flake-lock-hygiene = flakeLockHygieneModule;
+          nix-perf = inputs.nix-perf.flakeModules.default;
           plans-check = plansCheckModule;
           treefmt-presets = treefmtPresetsModule;
           default = {
@@ -70,6 +75,7 @@
               inputs.clojure-repl-nix.flakeModules.default
               devFlakeInputShadowingModule
               flakeLockHygieneModule
+              inputs.nix-perf.flakeModules.default
               plansCheckModule
               treefmtPresetsModule
             ];

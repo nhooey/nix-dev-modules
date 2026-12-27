@@ -185,6 +185,85 @@ let
         ];
       };
 
+  stubGitPerfPkg = pkgs.writeShellApplication {
+    name = "git-perf";
+    text = ''
+      printf 'stub-git-perf %s\n' "$*"
+    '';
+  };
+
+  withNixPerfDefault = mkSyntheticFlake {
+    perSystem =
+      { config, ... }:
+      {
+        nixPerf = {
+          enable = true;
+          gitPerf = {
+            enable = true;
+            package = stubGitPerfPkg;
+          };
+        };
+        legacyPackages.nixPerfCommandNames = lib.sort lib.lessThan (
+          map (c: c.name) (
+            builtins.filter (
+              c:
+              builtins.elem c.category [
+                "bench"
+                "perf"
+              ]
+            ) config.devshells.bench.commands
+          )
+        );
+      };
+  };
+
+  withNixPerfDefaultDrv =
+    builtins.unsafeDiscardStringContext
+      withNixPerfDefault.devShells.${system}.default.drvPath;
+
+  withNixPerfStandalone =
+    inputs.flake-parts.lib.mkFlake
+      {
+        inputs = syntheticInputs // {
+          self = {
+            outPath = ../.;
+            inputs = syntheticInputs;
+          };
+        };
+      }
+      {
+        systems = [ system ];
+        imports = [
+          inputs.devshell.flakeModule
+          self.flakeModules.nix-perf
+          {
+            perSystem =
+              { config, ... }:
+              {
+                devshells.default.name = "standalone-nix-perf";
+                nixPerf = {
+                  enable = true;
+                  gitPerf = {
+                    enable = true;
+                    package = stubGitPerfPkg;
+                  };
+                };
+                legacyPackages.nixPerfCommandNames = lib.sort lib.lessThan (
+                  map (c: c.name) (
+                    builtins.filter (
+                      c:
+                      builtins.elem c.category [
+                        "bench"
+                        "perf"
+                      ]
+                    ) config.devshells.bench.commands
+                  )
+                );
+              };
+          }
+        ];
+      };
+
   # Verify treefmtPresets scopes Prettier strictly to *.md when markdown = true,
   # yaml = false, and typescript = false (not treefmt-nix's 16-extension default).
   withTreefmtMdOnly =
@@ -226,6 +305,9 @@ in
       !(baseline.devShells.${system} ? analysis)
     ) "analysisShell.enable = false must not create devShells.analysis";
     assert lib.assertMsg (
+      !(baseline.devShells.${system} ? bench)
+    ) "nixPerf.enable = false must not create devShells.bench";
+    assert lib.assertMsg (
       !(baseline.checks.${system} or { } ? dev-flake-input-shadowing)
     ) "devFlakeInputShadowing.enable = false must not create checks.dev-flake-input-shadowing";
     assert lib.assertMsg (
@@ -254,6 +336,29 @@ in
         ]
       )
       "flakeModules.clojure-repl must expose options.clojureRepl with clj-skill by default when imported standalone";
+    assert lib.assertMsg (
+      withNixPerfDefault.legacyPackages.${system}.nixPerfCommandNames == [
+        "bench-build"
+        "bench-eval-flamegraph"
+        "perf-audit"
+        "perf-record"
+        "perf-report"
+        "perf-sync"
+      ]
+    ) "flakeModules.default must expose options.nixPerf from nix-perf";
+    assert lib.assertMsg (
+      withNixPerfStandalone.legacyPackages.${system}.nixPerfCommandNames == [
+        "bench-build"
+        "bench-eval-flamegraph"
+        "perf-audit"
+        "perf-record"
+        "perf-report"
+        "perf-sync"
+      ]
+    ) "flakeModules.nix-perf must expose options.nixPerf when imported standalone";
+    assert lib.assertMsg (
+      baselineDefaultDrv == withNixPerfDefaultDrv
+    ) "nixPerf with default bench devShell must not alter devShells.default.drvPath";
     assert lib.assertMsg (
       baselineDefaultDrv == withAnalysisDefaultDrv
     ) "analysisShell must not alter devShells.default.drvPath";

@@ -22,6 +22,7 @@ let
     allowedDevInputs = [
       "devshell"
       "git-hooks.nix"
+      "nix-perf"
       "nix-unit"
       "pre-commit-hooks.nix"
       "treefmt-nix"
