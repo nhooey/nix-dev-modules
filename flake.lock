@@ -14,11 +14,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797803456,
-        "narHash": "sha256-rIu9VzCvqsqCmNupvvZGcDnYmdaFt3T7/iHCX9xxxh0=",
+        "lastModified": 1798371724,
+        "narHash": "sha256-C+yZQrSfqYqUhAWdAsB6bVj1QsTB7jYcaetrGn/yIS8=",
         "owner": "nhooey",
         "repo": "clojure-repl-nix",
-        "rev": "c7ef95749d8b85eb93f19d3d36c81ba8e7a0c050",
+        "rev": "756b17a638c545b9ef034a3dc272551eda4febb3",
         "type": "github"
       },
       "original": {
@@ -63,6 +63,26 @@
         "type": "github"
       }
     },
+    "nix-perf": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798370570,
+        "narHash": "sha256-Gfn7xwlHXa1Ayqo/5NESUdgoVWk+yEPMw5shV7ZSxbM=",
+        "owner": "nhooey",
+        "repo": "nix-perf",
+        "rev": "7d1851f711e8ff5a3c9ceaceb1bc32d06aad71f7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nhooey",
+        "repo": "nix-perf",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1798271609,
@@ -83,6 +103,7 @@
       "inputs": {
         "clojure-repl-nix": "clojure-repl-nix",
         "flake-parts": "flake-parts",
+        "nix-perf": "nix-perf",
         "nixpkgs": "nixpkgs",
         "systems": "systems"
       }

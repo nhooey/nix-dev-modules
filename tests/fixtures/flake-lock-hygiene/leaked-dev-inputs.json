@@ -19,6 +19,18 @@
         "type": "github"
       }
     },
+    "nix-perf": {
+      "locked": {
+        "owner": "nhooey",
+        "repo": "nix-perf",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nhooey",
+        "repo": "nix-perf",
+        "type": "github"
+      }
+    },
     "nix-unit": {
       "original": {
         "owner": "nix-community",
@@ -44,6 +56,7 @@
       "inputs": {
         "devshell": "devshell",
         "git-hooks": "git-hooks",
+        "nix-perf": "nix-perf",
         "nix-unit": "nix-unit",
         "nixpkgs": "nixpkgs",
         "pre-commit-hooks": "pre-commit-hooks",

@@ -352,6 +352,7 @@ in
       nodes = [
         "devshell"
         "git-hooks"
+        "nix-perf"
         "nix-unit"
         "pre-commit-hooks"
         "treefmt-nix"
@@ -368,6 +369,7 @@ in
       ok = false;
       nodes = [
         "git-hooks"
+        "nix-perf"
         "nix-unit"
       ];
     };
@@ -379,6 +381,7 @@ in
       allowedDevInputs = [
         "devshell"
         "git-hooks.nix"
+        "nix-perf"
         "nix-unit"
         "pre-commit-hooks.nix"
         "treefmt-nix"

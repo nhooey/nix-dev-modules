@@ -32,6 +32,7 @@ assert_fails_with "leaked-dev-inputs" "$LEAKED_DEV_SCRIPT" \
   "(treefmt-nix)" \
   "(pre-commit-hooks)" \
   "(git-hooks)" \
+  "(nix-perf)" \
   "(nix-unit)"
 assert_fails_with "duplicate-infra" "$DUPLICATE_INFRA_SCRIPT" \
   "[duplicate-infra-input]" \

@@ -35,7 +35,10 @@
           name = "nix-dev-modules-analysis";
         };
         devFlakeInputShadowing.enable = true;
-        flakeLockHygiene.enable = true;
+        flakeLockHygiene = {
+          enable = true;
+          allowedDevInputs = [ "nix-perf" ];
+        };
         treefmtPresets = {
           enable = true;
           yaml = true;
