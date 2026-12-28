@@ -1,0 +1,172 @@
+id: bash-no-inline-embedded-program
+snapshots:
+  "awk '\n  BEGIN { count = 0 }\n  /foo/ { count++ }\n  /bar/ { count++ }\n  /baz/ { count++ }\n  /qux/ { count++ }\n  /quux/ { count++ }\n  /corge/ { count++ }\n  /grault/ { count++ }\n  /garply/ { count++ }\n  END { print count }\n' input.txt\n":
+    labels:
+      - source: |-
+          '
+            BEGIN { count = 0 }
+            /foo/ { count++ }
+            /bar/ { count++ }
+            /baz/ { count++ }
+            /qux/ { count++ }
+            /quux/ { count++ }
+            /corge/ { count++ }
+            /grault/ { count++ }
+            /garply/ { count++ }
+            END { print count }
+          '
+        style: primary
+        start: 4
+        end: 220
+      - source: awk
+        style: secondary
+        start: 0
+        end: 3
+      - source: |-
+          awk '
+            BEGIN { count = 0 }
+            /foo/ { count++ }
+            /bar/ { count++ }
+            /baz/ { count++ }
+            /qux/ { count++ }
+            /quux/ { count++ }
+            /corge/ { count++ }
+            /grault/ { count++ }
+            /garply/ { count++ }
+            END { print count }
+          ' input.txt
+        style: secondary
+        start: 0
+        end: 230
+  "awk '\n  BEGIN { count = 0 }\n  /l1/ { count++ }\n  /l2/ { count++ }\n  /l3/ { count++ }\n  /l4/ { count++ }\n  /l5/ { count++ }\n  /l6/ { count++ }\n  /l7/ { count++ }\n  /l8/ { count++ }\n  /l9/ { count++ }\n  /l10/ { count++ }\n  /l11/ { count++ }\n  /l12/ { count++ }\n  /l13/ { count++ }\n  END { print count }\n' input.txt\n":
+    labels:
+      - source: |-
+          '
+            BEGIN { count = 0 }
+            /l1/ { count++ }
+            /l2/ { count++ }
+            /l3/ { count++ }
+            /l4/ { count++ }
+            /l5/ { count++ }
+            /l6/ { count++ }
+            /l7/ { count++ }
+            /l8/ { count++ }
+            /l9/ { count++ }
+            /l10/ { count++ }
+            /l11/ { count++ }
+            /l12/ { count++ }
+            /l13/ { count++ }
+            END { print count }
+          '
+        style: primary
+        start: 4
+        end: 302
+      - source: awk
+        style: secondary
+        start: 0
+        end: 3
+      - source: |-
+          awk '
+            BEGIN { count = 0 }
+            /l1/ { count++ }
+            /l2/ { count++ }
+            /l3/ { count++ }
+            /l4/ { count++ }
+            /l5/ { count++ }
+            /l6/ { count++ }
+            /l7/ { count++ }
+            /l8/ { count++ }
+            /l9/ { count++ }
+            /l10/ { count++ }
+            /l11/ { count++ }
+            /l12/ { count++ }
+            /l13/ { count++ }
+            END { print count }
+          ' input.txt
+        style: secondary
+        start: 0
+        end: 312
+  "python3 -c '\nimport sys\na = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\ng = 7\nh = 8\ni = 9\nj = 10\nk = 11\nl = 12\nprint(a + b + c + d + e + f + g + h + i + j + k + l)\n'\n":
+    labels:
+      - source: |-
+          '
+          import sys
+          a = 1
+          b = 2
+          c = 3
+          d = 4
+          e = 5
+          f = 6
+          g = 7
+          h = 8
+          i = 9
+          j = 10
+          k = 11
+          l = 12
+          print(a + b + c + d + e + f + g + h + i + j + k + l)
+          '
+        style: primary
+        start: 11
+        end: 153
+      - source: python3
+        style: secondary
+        start: 0
+        end: 7
+      - source: |-
+          python3 -c '
+          import sys
+          a = 1
+          b = 2
+          c = 3
+          d = 4
+          e = 5
+          f = 6
+          g = 7
+          h = 8
+          i = 9
+          j = 10
+          k = 11
+          l = 12
+          print(a + b + c + d + e + f + g + h + i + j + k + l)
+          '
+        style: secondary
+        start: 0
+        end: 153
+  "python3 -c '\nimport sys\na = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\ng = 7\nh = 8\nprint(a + b + c + d + e + f + g + h)\n'\n":
+    labels:
+      - source: |-
+          '
+          import sys
+          a = 1
+          b = 2
+          c = 3
+          d = 4
+          e = 5
+          f = 6
+          g = 7
+          h = 8
+          print(a + b + c + d + e + f + g + h)
+          '
+        style: primary
+        start: 11
+        end: 110
+      - source: python3
+        style: secondary
+        start: 0
+        end: 7
+      - source: |-
+          python3 -c '
+          import sys
+          a = 1
+          b = 2
+          c = 3
+          d = 4
+          e = 5
+          f = 6
+          g = 7
+          h = 8
+          print(a + b + c + d + e + f + g + h)
+          '
+        style: secondary
+        start: 0
+        end: 110
