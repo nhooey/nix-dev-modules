@@ -35,6 +35,9 @@
       flakeLockHygieneModule = import ./modules/flake-lock-hygiene.nix {
         inherit moduleLib;
       };
+      lefthookModule = import ./modules/lefthook.nix {
+        inherit moduleLib;
+      };
       plansCheckModule = import ./modules/plans-check.nix;
       treefmtPresetsModule = import ./modules/treefmt-presets.nix;
     in
@@ -65,6 +68,7 @@
           clojure-repl = inputs.clojure-repl-nix.flakeModules.default;
           dev-flake-input-shadowing = devFlakeInputShadowingModule;
           flake-lock-hygiene = flakeLockHygieneModule;
+          lefthook = lefthookModule;
           nix-perf = inputs.nix-perf.flakeModules.default;
           plans-check = plansCheckModule;
           treefmt-presets = treefmtPresetsModule;
@@ -75,6 +79,7 @@
               inputs.clojure-repl-nix.flakeModules.default
               devFlakeInputShadowingModule
               flakeLockHygieneModule
+              lefthookModule
               inputs.nix-perf.flakeModules.default
               plansCheckModule
               treefmtPresetsModule

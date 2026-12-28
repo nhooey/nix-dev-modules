@@ -298,6 +298,99 @@ let
       };
 
   treefmtMdOnlyPrettierIncludes = withTreefmtMdOnly.legacyPackages.${system}.prettierIncludes;
+
+  withLefthookDefault = mkSyntheticFlake {
+    perSystem =
+      { config, ... }:
+      {
+        nixDevModules.lefthook = {
+          enable = true;
+          root = ./fixtures/lefthook/matching;
+          prePush = {
+            nix.enable = true;
+            plans.enable = true;
+            rust.enable = true;
+            extraJobs = [
+              {
+                name = "docs";
+                glob = [ "docs/**/*.md" ];
+                run = "rumdl check docs";
+              }
+            ];
+          };
+          extraConfig = {
+            output = [
+              "summary"
+              "failure"
+            ];
+          };
+        };
+        legacyPackages = {
+          lefthookCommandNames = map (c: c.name) (
+            builtins.filter (c: c.category == "git") config.devshells.default.commands
+          );
+          startupTexts = map (s: s.text) (builtins.attrValues config.devshells.default.devshell.startup);
+        };
+      };
+  };
+
+  withLefthookNoDevshell = mkSyntheticFlake {
+    perSystem = {
+      nixDevModules.lefthook = {
+        enable = true;
+        root = ./fixtures/lefthook/matching;
+        devShellName = null;
+        prePush = {
+          nix.enable = true;
+          plans.enable = true;
+          rust.enable = true;
+          extraJobs = [
+            {
+              name = "docs";
+              glob = [ "docs/**/*.md" ];
+              run = "rumdl check docs";
+            }
+          ];
+        };
+        extraConfig = {
+          output = [
+            "summary"
+            "failure"
+          ];
+        };
+      };
+    };
+  };
+
+  withLefthookNoDevshellDefaultDrv =
+    builtins.unsafeDiscardStringContext
+      withLefthookNoDevshell.devShells.${system}.default.drvPath;
+
+  withLefthookStandalone =
+    inputs.flake-parts.lib.mkFlake
+      {
+        inputs = syntheticInputs // {
+          self = {
+            outPath = ../.;
+            inputs = syntheticInputs;
+          };
+        };
+      }
+      {
+        systems = [ system ];
+        imports = [
+          self.flakeModules.lefthook
+          {
+            perSystem = {
+              nixDevModules.lefthook = {
+                enable = true;
+                root = ./fixtures/lefthook/custom-path;
+                configFile = ".config/lefthook.yml";
+              };
+            };
+          }
+        ];
+      };
 in
 {
   invarianceCheck =
@@ -316,6 +409,27 @@ in
     assert lib.assertMsg (
       !(baseline.checks.${system} or { } ? clj-skill)
     ) "clojureRepl.enable = false must not create checks.clj-skill";
+    assert lib.assertMsg (
+      !(baseline.checks.${system} or { } ? lefthook-config)
+    ) "lefthook.enable = false must not create checks.lefthook-config";
+    assert lib.assertMsg (
+      !(baseline.packages.${system} or { } ? sync-lefthook)
+    ) "lefthook.enable = false must not create packages.sync-lefthook";
+    assert lib.assertMsg (
+      baselineDefaultDrv == withLefthookNoDevshellDefaultDrv
+    ) "lefthook with devShellName = null must not alter devShells.default.drvPath";
+    assert lib.assertMsg (
+      withLefthookDefault.legacyPackages.${system}.lefthookCommandNames == [ "sync-lefthook" ]
+    ) "lefthook enabled with numtide/devshell must add sync-lefthook to devshells.default.commands";
+    assert lib.assertMsg (builtins.all (t: !(lib.hasInfix "lefthook install" t))
+      withLefthookDefault.legacyPackages.${system}.startupTexts
+    ) "lefthook must never inject `lefthook install` into devshell startup hooks";
+    assert lib.assertMsg (
+      withLefthookDefault.packages.${system} ? sync-lefthook
+    ) "lefthook enabled must export packages.sync-lefthook";
+    assert lib.assertMsg (
+      withLefthookStandalone.packages.${system} ? sync-lefthook
+    ) "flakeModules.lefthook standalone must export packages.sync-lefthook without devshell";
     assert lib.assertMsg (
       withClojureReplDefault.legacyPackages.${system}.replCommandNames == [
         "clj-skill"
@@ -379,5 +493,7 @@ in
   flakeLockHygieneSmokeCheck = withFlakeLockHygieneCheck.checks.${system}.flake-lock-hygiene;
   flakeLockHygieneStandaloneSmokeCheck =
     withFlakeLockHygieneStandalone.checks.${system}.flake-lock-hygiene;
+  lefthookSmokeCheck = withLefthookDefault.checks.${system}.lefthook-config;
+  lefthookStandaloneSmokeCheck = withLefthookStandalone.checks.${system}.lefthook-config;
   clojureReplSkillCheck = withClojureReplDefault.checks.${system}.clj-skill;
 }

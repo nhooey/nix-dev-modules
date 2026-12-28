@@ -89,6 +89,7 @@
               fileset = lib.fileset.unions [
                 ../lib
                 ../rules
+                ../scripts
                 ../tests/fixtures
                 ../tests/unit.nix
               ];
@@ -126,6 +127,13 @@
           inherit pkgs;
           inherit (self.lib) flakeLockHygiene;
           fixturesRoot = ../tests/fixtures/flake-lock-hygiene;
+        };
+        lefthook-smoke = syntheticConsumer.lefthookSmokeCheck;
+        lefthook-standalone-smoke = syntheticConsumer.lefthookStandaloneSmokeCheck;
+        lefthook-tests = import ../tests/lefthook.nix {
+          inherit lib pkgs;
+          inherit (self.lib) lefthook;
+          fixturesRoot = ../tests/fixtures/lefthook;
         };
       };
     };
