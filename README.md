@@ -1,6 +1,6 @@
 # nix-dev-modules
 
-Composable pure-Nix `flake-parts` development modules for opt-in structural analysis shells (`devshells.analysis`), uniform `treefmt-nix` presets, offline `plans` checks, and `ast-grep` structural taste lints.
+Composable pure-Nix `flake-parts` development modules for opt-in structural analysis shells (`devshells.analysis`), uniform `treefmt-nix` presets, declarative `lefthook` hook configs, offline `plans` checks, and `ast-grep` structural taste lints.
 
 Designed to live strictly inside a consumer repository's `partitions.dev` (`dev/flake.nix`) so downstream consumers never inherit analysis or formatting inputs in root `flake.lock`, while contributors can enter `nix develop .#analysis` to discover the project's full quality toolchain.
 
@@ -8,7 +8,7 @@ Designed to live strictly inside a consumer repository's `partitions.dev` (`dev/
 
 | Output                                   | Purpose                                                                                                                                                                                                                                                                               |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `flakeModules.default`                   | Imports all eight modules below with every option disabled until opted in.                                                                                                                                                                                                            |
+| `flakeModules.default`                   | Imports all nine modules below with every option disabled until opted in.                                                                                                                                                                                                             |
 | `flakeModules.analysis-shell`            | Defines opt-in `devshells.analysis` (`nix develop .#analysis`) without altering `devshells.default`.                                                                                                                                                                                  |
 | `flakeModules.clojure-repl`              | Re-exports standalone `github:nhooey/clojure-repl-nix`, augmenting a `devshell` with Clojure warm-REPL commands (`repl`, `repl-nrepl`, `clj-skill`, `repl-eval`, `repl-test`, with `clj-skill` shipped by default), tooling packages, and an offline smoke check under `clojureRepl`. |
 | `flakeModules.nix-perf`                  | Re-exports standalone `github:nhooey/nix-perf`, adding opt-in Nix build/eval profiling (`bench-build`, `bench-eval-flamegraph`, `bench-variants`) and `git-perf` historical stats commands (`perf-record`, `perf-audit`, `perf-report`, `perf-sync`) under `nixPerf`.                 |
@@ -17,10 +17,12 @@ Designed to live strictly inside a consumer repository's `partitions.dev` (`dev/
 | `flakeModules.ast-grep-checks`           | Adds an offline `checks.ast-grep` derivation running `ast-grep scan` over standalone YAML rules.                                                                                                                                                                                      |
 | `flakeModules.dev-flake-input-shadowing` | Adds an offline `checks.dev-flake-input-shadowing` derivation rejecting bare `nixpkgs`, `flake-parts`, or `systems` in `dev/flake.nix`.                                                                                                                                               |
 | `flakeModules.flake-lock-hygiene`        | Adds an offline `checks.flake-lock-hygiene` derivation rejecting leaked dev inputs, duplicate `flake-parts`/`systems` pins, forbidden aggregators, and excessive `flake = false` sources in root `flake.lock`.                                                                        |
+| `flakeModules.lefthook`                  | Generates canonical `lefthook.yml` with `pre-commit` formatting and opt-in `pre-push` presets (`clojure`, `nix`, `plans`, `rust`, `swift`), adds an offline `checks.lefthook-config` drift and schema check, and exports `sync-lefthook` without running `lefthook install`.          |
 | `lib.presets` / `lib.selectCommands`     | Pure-Nix data catalog of pinned `nixpkgs` analyzers keyed by language (`core`, `rust`, `clojure`, `typescript`, `python`, `swift`).                                                                                                                                                   |
 | `lib.astGrepRules`                       | Store path to the standalone `rules/ast-grep/` rulepack (`nix-no-inline-files`, `bash-no-inline-heredoc-files`, `bash-no-inline-embedded-program`, `*-data-over-control-flow`, `rust-allow-hotspot`) and `sgconfig.yml`.                                                              |
 | `lib.devFlakeInputShadowing`             | Pure-Nix `dev/flake.nix` shadowing linter (`checkDevFlakeInputShadowing`, `mkDevFlakeInputShadowingCheck`, `mkDevFlakeInputShadowingCommand`, `devFlakeShadowedInputs`).                                                                                                              |
 | `lib.flakeLockHygiene`                   | Pure-Nix root `flake.lock` hygiene analyzer (`checkLockData`, `checkLockFile`, `formatFindings`, `mkFlakeLockHygieneCheck`, `mkFlakeLockHygieneCommand`, `defaultDevInputRepos`, `defaultForbiddenAggregators`, `defaultMaxFlakeFalseSources`).                                       |
+| `lib.lefthook`                           | Pure-Nix lefthook preset catalog and builders (`prePushPresets`, `supportedPrePushPresets`, `supportedGlobMatchers`, `defaultPreCommitTreefmt`, `buildConfig`, `mkLefthookConfigFile`, `mkLefthookDriftCheck`, `mkSyncLefthookPackage`).                                              |
 | `lib.aggregatedFor`                      | Pure-Nix fold merging `<field>.<system>` outputs across non-infrastructure flake inputs, stripping `metaKeys` and promoting single-`default` flakes to their input name.                                                                                                              |
 
 ## Usage inside a `dev/` partition
@@ -87,10 +89,28 @@ Enable the desired modules in `dev/flake-module.nix`:
       };
       devFlakeInputShadowing.enable = true;
       flakeLockHygiene.enable = true;
+      lefthook = {
+        enable = true;
+        root = ../.;
+        prePush = {
+          rust.enable = true;
+          plans.enable = true;
+          nix.enable = true;
+        };
+      };
     };
   };
 }
 ```
+
+### Declarative `lefthook.yml` (`flakeModules.lefthook`)
+
+Enable `nixDevModules.lefthook` to generate a canonical, Prettier-compatible `lefthook.yml` (`glob_matcher: doublestar`, `no_auto_install: true`) backed by an offline drift and `lefthook validate` check (`checks.<checkName>`).
+Devshells never invoke `lefthook install` so global `core.hooksPath` forwarding stays intact; run `sync-lefthook` (available in `devshells.default` and as `packages.sync-lefthook`) whenever options change to update the tracked file.
+
+- **`preCommit`:** defaults to a `treefmt --fail-on-change {staged_files}` job with `stage_fixed: false` (never mutating the git index silently), customizable or disableable under `preCommit.treefmt` alongside `preCommit.extraJobs`.
+- **`prePush`:** opt-in composable language and workflow presets (`clojure`, `nix`, `plans`, `rust`, `swift`) with path-filtered `doublestar` globs and overridable `run`, `glob`, `exclude`, `failText`, and `extraAttrs`, plus `prePush.extraJobs`.
+- **`extraConfig`:** recursive top-level merge escape hatch for repository-specific hooks or lefthook settings (set a key to `null` to unset it).
 
 Or import `flakeModules.clojure-repl` standalone (re-exported from `github:nhooey/clojure-repl-nix`) without `flakeModules.default` or any other module (`clj-skill` is shipped by default; set `cljSkillPackage = null;` to omit it):
 

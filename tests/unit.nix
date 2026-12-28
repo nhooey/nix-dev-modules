@@ -115,6 +115,81 @@ let
     inputs = fakeFullFlakeInputs;
     inherit infrastructureInputs;
   };
+
+  lh = moduleLib.lefthook;
+  defaultLefthookConfig = lh.buildConfig { };
+  multiPresetLefthookConfig = lh.buildConfig {
+    prePush = {
+      rust.enable = true;
+      plans.enable = true;
+      nix.enable = true;
+    };
+  };
+  clojureSwiftLefthookConfig = lh.buildConfig {
+    prePush = {
+      clojure.enable = true;
+      swift.enable = true;
+    };
+  };
+  overriddenLefthookConfig = lh.buildConfig {
+    globMatcher = "gobwas";
+    noAutoInstall = false;
+    preCommit = {
+      parallel = true;
+      treefmt = {
+        run = "nix fmt -- --fail-on-change {staged_files}";
+        glob = [ "**/*.nix" ];
+        failText = "Run nix fmt to fix formatting.";
+      };
+      extraJobs = [
+        {
+          name = "custom-pre-commit";
+          run = "echo pre-commit";
+          stage_fixed = false;
+        }
+      ];
+    };
+    prePush = {
+      rust = {
+        enable = true;
+        run = "cargo test";
+        glob = null;
+        exclude = [ "target/**" ];
+        failText = "Cargo tests failed.";
+        extraAttrs = {
+          tags = "rust";
+        };
+      };
+      extraJobs = [
+        {
+          name = "docs";
+          glob = [ "docs/**/*.md" ];
+          run = "rumdl check docs";
+        }
+      ];
+    };
+    extraConfig = {
+      output = [
+        "summary"
+        "failure"
+      ];
+      pre-push.parallel = false;
+      commit-msg.jobs = [
+        {
+          name = "check-msg";
+          run = "git-marshal check-commit-msg {1}";
+        }
+      ];
+    };
+  };
+  disabledHooksLefthookConfig = lh.buildConfig {
+    preCommit.enable = false;
+    prePush = {
+      enable = false;
+      rust.enable = true;
+    };
+    extraConfig.no_auto_install = null;
+  };
 in
 {
   testSupportedLanguagesExcludesCore = {
@@ -549,6 +624,137 @@ in
     expected = {
       empty = "";
       formatted = "Error: flake.lock hygiene check failed:\n- [leaked-dev-input] (devshell) Leaked dev input.";
+    };
+  };
+
+  testLefthookSupportedCatalogs = {
+    expr = {
+      globMatchers = lh.supportedGlobMatchers;
+      presets = lh.supportedPrePushPresets;
+    };
+    expected = {
+      globMatchers = [
+        "doublestar"
+        "gobwas"
+      ];
+      presets = [
+        "clojure"
+        "nix"
+        "plans"
+        "rust"
+        "swift"
+      ];
+    };
+  };
+
+  testLefthookDefaultBuildConfig = {
+    expr = defaultLefthookConfig;
+    expected = {
+      glob_matcher = "doublestar";
+      no_auto_install = true;
+      pre-commit = {
+        jobs = [
+          {
+            name = "treefmt";
+            run = "treefmt --fail-on-change {staged_files}";
+            stage_fixed = false;
+          }
+        ];
+      };
+    };
+  };
+
+  testLefthookPrePushPresetCombinations = {
+    expr = {
+      multiNames = map (j: j.name) multiPresetLefthookConfig.pre-push.jobs;
+      multiParallel = multiPresetLefthookConfig.pre-push.parallel;
+      multiRustGlob = (builtins.elemAt multiPresetLefthookConfig.pre-push.jobs 2).glob;
+      cljSwiftNames = map (j: j.name) clojureSwiftLefthookConfig.pre-push.jobs;
+      cljRun = (builtins.elemAt clojureSwiftLefthookConfig.pre-push.jobs 0).run;
+      swiftGlob = (builtins.elemAt clojureSwiftLefthookConfig.pre-push.jobs 1).glob;
+    };
+    expected = {
+      multiNames = [
+        "nix"
+        "plans"
+        "rust"
+      ];
+      multiParallel = true;
+      multiRustGlob = [
+        "**/*.rs"
+        "**/Cargo.toml"
+        "**/Cargo.lock"
+      ];
+      cljSwiftNames = [
+        "clojure"
+        "swift"
+      ];
+      cljRun = "clj-kondo --lint {push_files}";
+      swiftGlob = [
+        "**/*.swift"
+        "**/Package.swift"
+        "**/Package.resolved"
+      ];
+    };
+  };
+
+  testLefthookOverridesExtraJobsAndExtraConfigMerge = {
+    expr = overriddenLefthookConfig;
+    expected = {
+      glob_matcher = "gobwas";
+      output = [
+        "summary"
+        "failure"
+      ];
+      commit-msg = {
+        jobs = [
+          {
+            name = "check-msg";
+            run = "git-marshal check-commit-msg {1}";
+          }
+        ];
+      };
+      pre-commit = {
+        parallel = true;
+        jobs = [
+          {
+            name = "treefmt";
+            run = "nix fmt -- --fail-on-change {staged_files}";
+            glob = [ "**/*.nix" ];
+            stage_fixed = false;
+            fail_text = "Run nix fmt to fix formatting.";
+          }
+          {
+            name = "custom-pre-commit";
+            run = "echo pre-commit";
+            stage_fixed = false;
+          }
+        ];
+      };
+      pre-push = {
+        parallel = false;
+        jobs = [
+          {
+            name = "rust";
+            run = "cargo test";
+            exclude = [ "target/**" ];
+            fail_text = "Cargo tests failed.";
+            tags = "rust";
+          }
+          {
+            name = "docs";
+            glob = [ "docs/**/*.md" ];
+            run = "rumdl check docs";
+          }
+        ];
+      };
+    };
+  };
+
+  testLefthookDisabledHooksAndNullUnset = {
+    expr = disabledHooksLefthookConfig;
+    expected = {
+      glob_matcher = "doublestar";
     };
   };
 }

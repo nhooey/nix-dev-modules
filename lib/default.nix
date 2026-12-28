@@ -4,6 +4,7 @@ let
   astGrepRules = ../rules/ast-grep;
   devFlakeInputShadowing = import ./dev-flake-input-shadowing.nix { inherit lib; };
   flakeLockHygiene = import ./flake-lock-hygiene.nix { inherit lib; };
+  lefthook = import ./lefthook.nix { inherit lib; };
 
   # Declarative analyzer preset catalog keyed by language slug.
   # Every `attr` names a package in nixpkgs; `darwinOnly` gates macOS tools.
@@ -152,6 +153,7 @@ in
     astGrepRules
     devFlakeInputShadowing
     flakeLockHygiene
+    lefthook
     presets
     selectCommands
     supportedLanguages
