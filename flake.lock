@@ -70,11 +70,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798370570,
-        "narHash": "sha256-Gfn7xwlHXa1Ayqo/5NESUdgoVWk+yEPMw5shV7ZSxbM=",
+        "lastModified": 1798558151,
+        "narHash": "sha256-pgBw8n56VyWC9qboz6CQ2GM6HehhTr+/sqNMDbEq8yo=",
         "owner": "nhooey",
         "repo": "nix-perf",
-        "rev": "7d1851f711e8ff5a3c9ceaceb1bc32d06aad71f7",
+        "rev": "5964ffd510e922dbcf3ccce074c7653bb2a20db3",
         "type": "github"
       },
       "original": {
