@@ -78,6 +78,12 @@
           description = "Enable rustfmt.";
         };
 
+        clojure = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Enable cljfmt for Clojure and ClojureScript files.";
+        };
+
         python = lib.mkOption {
           type = lib.types.bool;
           default = false;
@@ -126,6 +132,7 @@
               );
             };
             rustfmt.enable = lib.mkIf cfg.rust (lib.mkDefault true);
+            cljfmt.enable = lib.mkIf cfg.clojure (lib.mkDefault true);
             ruff-check.enable = lib.mkIf cfg.python (lib.mkDefault true);
             ruff-format.enable = lib.mkIf cfg.python (lib.mkDefault true);
             biome.enable = lib.mkIf cfg.typescript (lib.mkDefault true);

@@ -8,17 +8,19 @@ Designed to live strictly inside a consumer repository's `partitions.dev` (`dev/
 
 | Output                                   | Purpose                                                                                                                                                                                                                                                                               |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `flakeModules.default`                   | Imports all nine modules below with every option disabled until opted in.                                                                                                                                                                                                             |
+| `flakeModules.default`                   | Imports all ten modules below with every option disabled until opted in.                                                                                                                                                                                                              |
 | `flakeModules.analysis-shell`            | Defines opt-in `devshells.analysis` (`nix develop .#analysis`) without altering `devshells.default`.                                                                                                                                                                                  |
 | `flakeModules.clojure-repl`              | Re-exports standalone `github:nhooey/clojure-repl-nix`, augmenting a `devshell` with Clojure warm-REPL commands (`repl`, `repl-nrepl`, `clj-skill`, `repl-eval`, `repl-test`, with `clj-skill` shipped by default), tooling packages, and an offline smoke check under `clojureRepl`. |
 | `flakeModules.nix-perf`                  | Re-exports standalone `github:nhooey/nix-perf`, adding opt-in Nix build/eval profiling (`bench-build`, `bench-eval-flamegraph`, `bench-variants`) and `git-perf` historical stats commands (`perf-record`, `perf-audit`, `perf-report`, `perf-sync`) under `nixPerf`.                 |
-| `flakeModules.treefmt-presets`           | Configures composable `treefmt-nix` defaults for Nix, shell, Markdown, Rust, Python, TypeScript, and YAML.                                                                                                                                                                            |
-| `flakeModules.plans-check`               | Adds an offline `checks.plans` derivation validating declarative plan graphs via `plans check --json`.                                                                                                                                                                                |
+| `flakeModules.presets`                   | Opt-in repository archetype presets (`skillPack`, `rust`, `clojure`, `nixLib`) under `nixDevModules.presets.*` composing analysis shells, `treefmtPresets`, `plansCheck`, `astGrepChecks`, `lefthook`, lockfile hygiene, and `devshells.default` via `lib.mkDefault`.                 |
+| `flakeModules.treefmt-presets`           | Configures composable `treefmt-nix` defaults for Nix, shell, Markdown, Rust, Clojure (`cljfmt`), Python, TypeScript, and YAML.                                                                                                                                                        |
+| `flakeModules.plans-check`               | Adds an offline `checks.plans` derivation validating declarative plan graphs via `plans check --json`, including non-volatile `linkedPaths` (`AGENTS.md`, `README.md`, `docs`, `spec`) and `extraPaths` so parent-relative links resolve inside the sandbox.                          |
 | `flakeModules.ast-grep-checks`           | Adds an offline `checks.ast-grep` derivation running `ast-grep scan` over standalone YAML rules.                                                                                                                                                                                      |
 | `flakeModules.dev-flake-input-shadowing` | Adds an offline `checks.dev-flake-input-shadowing` derivation rejecting bare `nixpkgs`, `flake-parts`, or `systems` in `dev/flake.nix`.                                                                                                                                               |
 | `flakeModules.flake-lock-hygiene`        | Adds an offline `checks.flake-lock-hygiene` derivation rejecting leaked dev inputs, duplicate `flake-parts`/`systems` pins, forbidden aggregators, and excessive `flake = false` sources in root `flake.lock`.                                                                        |
 | `flakeModules.lefthook`                  | Generates canonical `lefthook.yml` with `pre-commit` formatting and opt-in `pre-push` presets (`clojure`, `nix`, `plans`, `rust`, `swift`), adds an offline `checks.lefthook-config` drift and schema check, and exports `sync-lefthook` without running `lefthook install`.          |
 | `lib.presets` / `lib.selectCommands`     | Pure-Nix data catalog of pinned `nixpkgs` analyzers keyed by language (`core`, `rust`, `clojure`, `typescript`, `python`, `swift`).                                                                                                                                                   |
+| `lib.repoPresets`                        | Pure-Nix archetype catalog and planning helpers (`archetypes`, `supportedArchetypes`, `resolveActiveArchetype`, `resolveToolPackages`, `detectPlansPreferencesFile`, `mkAstGrepSource`, `planPreset`) backing `flakeModules.presets`.                                                 |
 | `lib.astGrepRules`                       | Store path to the standalone `rules/ast-grep/` rulepack (`nix-no-inline-files`, `bash-no-inline-heredoc-files`, `bash-no-inline-embedded-program`, `*-data-over-control-flow`, `rust-allow-hotspot`) and `sgconfig.yml`.                                                              |
 | `lib.devFlakeInputShadowing`             | Pure-Nix `dev/flake.nix` shadowing linter (`checkDevFlakeInputShadowing`, `mkDevFlakeInputShadowingCheck`, `mkDevFlakeInputShadowingCommand`, `devFlakeShadowedInputs`).                                                                                                              |
 | `lib.flakeLockHygiene`                   | Pure-Nix root `flake.lock` hygiene analyzer (`checkLockData`, `checkLockFile`, `formatFindings`, `mkFlakeLockHygieneCheck`, `mkFlakeLockHygieneCommand`, `defaultDevInputRepos`, `defaultForbiddenAggregators`, `defaultMaxFlakeFalseSources`).                                       |
@@ -102,6 +104,49 @@ Enable the desired modules in `dev/flake-module.nix`:
   };
 }
 ```
+
+### Archetype presets (`flakeModules.presets`)
+
+Enable one archetype under `nixDevModules.presets.*` to replace repetitive `dev/flake-module.nix` wiring with `lib.mkDefault`-backed composition.
+Every underlying module option (`analysisShell`, `treefmtPresets`, `plansCheck`, `astGrepChecks`, `lefthook`, `devFlakeInputShadowing`, `flakeLockHygiene`) remains overridable at normal priority without `lib.mkForce`.
+
+| Archetype           | `analysisShell`                    | `treefmtPresets`                                            | `lefthook` `prePush`                               | `plansCheck`                                      | `astGrepChecks` / shadowing / lock hygiene | `devshells.default`                                                         |
+| ------------------- | ---------------------------------- | ----------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------- |
+| `presets.skillPack` | Off by default                     | `nix`, `shell`, `markdown` (+ `markdownSentencePerLinePkg`) | Off by default                                     | Auto when `<root>/plans` and `plansPackage` exist | Enabled                                    | Lean shell (`check`, `fmt`, `update-flake`)                                 |
+| `presets.rust`      | Enabled (`rust` + `cargo`/`rustc`) | `nix`, `shell`, `markdown`, `rust`                          | Enabled (`nix`, `rust`, + `plans` when present)    | Auto when `<root>/plans` and `plansPackage` exist | Enabled                                    | Rust toolchain + `build`, `check`, `clippy`, `fmt`, `tests`, `update-flake` |
+| `presets.clojure`   | Enabled (`clojure`)                | `nix`, `shell`, `markdown`, `clojure` (`cljfmt`)            | Enabled (`clojure`, `nix`, + `plans` when present) | Auto when `<root>/plans` and `plansPackage` exist | Enabled                                    | `babashka`, `clj-kondo`, `cljfmt` + `check`, `fmt`, `update-flake`          |
+| `presets.nixLib`    | Enabled (core Nix analyzers)       | `nix`, `shell`, `markdown`                                  | Enabled (`nix`, + `plans` when present)            | Auto when `<root>/plans` and `plansPackage` exist | Enabled                                    | `nix-unit` + `check`, `fmt`, `update-flake`                                 |
+
+```nix
+{ inputs, ... }:
+{
+  imports = [
+    inputs.devshell.flakeModule
+    inputs.treefmt-nix.flakeModule
+    inputs.nix-dev-modules.flakeModules.default
+  ];
+
+  perSystem =
+    { system, ... }:
+    {
+      nixDevModules = {
+        presets.rust = {
+          enable = true;
+          name = "my-cli";
+          root = ../.;
+          markdownSentencePerLinePkg =
+            inputs.document-skills.packages.${system}.markdown-sentence-per-line;
+          plansPackage = inputs.declarative-plans.packages.${system}.plans;
+        };
+
+        # Override any composed setting directly without lib.mkForce.
+        treefmtPresets.markdown = false;
+      };
+    };
+}
+```
+
+Shared package defaults (`nixDevModules.presets.plansPackage` and `nixDevModules.presets.markdownSentencePerLinePkg`) can also be populated once by a thin sibling `nix-dev-bundle` flake so consumer `dev/flake.nix` collapses from eight inputs to four without introducing flake cycles; see [ADR 0001](docs/adr/0001-sibling-nix-dev-bundle.md).
 
 ### Declarative `lefthook.yml` (`flakeModules.lefthook`)
 

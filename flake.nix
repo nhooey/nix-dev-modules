@@ -26,20 +26,50 @@
   outputs =
     { flake-parts, ... }@inputs:
     let
+      mkModule = name: module: {
+        key = "nix-dev-modules/${name}";
+        imports = [ module ];
+      };
       moduleLib = import ./lib { inherit (inputs.nixpkgs) lib; };
-      analysisShellModule = import ./modules/analysis-shell.nix { inherit moduleLib; };
-      astGrepChecksModule = import ./modules/ast-grep-checks.nix { inherit moduleLib; };
-      devFlakeInputShadowingModule = import ./modules/dev-flake-input-shadowing.nix {
-        inherit moduleLib;
-      };
-      flakeLockHygieneModule = import ./modules/flake-lock-hygiene.nix {
-        inherit moduleLib;
-      };
-      lefthookModule = import ./modules/lefthook.nix {
-        inherit moduleLib;
-      };
-      plansCheckModule = import ./modules/plans-check.nix;
-      treefmtPresetsModule = import ./modules/treefmt-presets.nix;
+      analysisShellModule = mkModule "analysis-shell" (
+        import ./modules/analysis-shell.nix { inherit moduleLib; }
+      );
+      astGrepChecksModule = mkModule "ast-grep-checks" (
+        import ./modules/ast-grep-checks.nix { inherit moduleLib; }
+      );
+      clojureReplModule = mkModule "clojure-repl" inputs.clojure-repl-nix.flakeModules.default;
+      devFlakeInputShadowingModule = mkModule "dev-flake-input-shadowing" (
+        import ./modules/dev-flake-input-shadowing.nix {
+          inherit moduleLib;
+        }
+      );
+      flakeLockHygieneModule = mkModule "flake-lock-hygiene" (
+        import ./modules/flake-lock-hygiene.nix {
+          inherit moduleLib;
+        }
+      );
+      lefthookModule = mkModule "lefthook" (
+        import ./modules/lefthook.nix {
+          inherit moduleLib;
+        }
+      );
+      nixPerfModule = mkModule "nix-perf" inputs.nix-perf.flakeModules.default;
+      plansCheckModule = mkModule "plans-check" (import ./modules/plans-check.nix);
+      treefmtPresetsModule = mkModule "treefmt-presets" (import ./modules/treefmt-presets.nix);
+      presetsModule = mkModule "presets" (
+        import ./modules/presets.nix {
+          inherit moduleLib;
+          subModules = [
+            analysisShellModule
+            astGrepChecksModule
+            devFlakeInputShadowingModule
+            flakeLockHygieneModule
+            lefthookModule
+            plansCheckModule
+            treefmtPresetsModule
+          ];
+        }
+      );
     in
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = import inputs.systems;
@@ -65,23 +95,26 @@
         flakeModules = {
           analysis-shell = analysisShellModule;
           ast-grep-checks = astGrepChecksModule;
-          clojure-repl = inputs.clojure-repl-nix.flakeModules.default;
+          clojure-repl = clojureReplModule;
           dev-flake-input-shadowing = devFlakeInputShadowingModule;
           flake-lock-hygiene = flakeLockHygieneModule;
           lefthook = lefthookModule;
-          nix-perf = inputs.nix-perf.flakeModules.default;
+          nix-perf = nixPerfModule;
           plans-check = plansCheckModule;
+          presets = presetsModule;
           treefmt-presets = treefmtPresetsModule;
           default = {
+            key = "nix-dev-modules/default";
             imports = [
               analysisShellModule
               astGrepChecksModule
-              inputs.clojure-repl-nix.flakeModules.default
+              clojureReplModule
               devFlakeInputShadowingModule
               flakeLockHygieneModule
               lefthookModule
-              inputs.nix-perf.flakeModules.default
+              nixPerfModule
               plansCheckModule
+              presetsModule
               treefmtPresetsModule
             ];
           };
