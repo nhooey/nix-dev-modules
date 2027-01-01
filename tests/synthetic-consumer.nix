@@ -6,6 +6,8 @@
   system,
 }:
 let
+  isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
+
   syntheticInputs = {
     inherit (inputs)
       devshell
@@ -319,13 +321,40 @@ let
                   yaml = false;
                   typescript = false;
                 };
-                legacyPackages.prettierIncludes = config.treefmt.settings.formatter.prettier.includes;
+                legacyPackages = {
+                  prettierIncludes = config.treefmt.settings.formatter.prettier.includes;
+                  deadnixEnabled = config.treefmt.programs.deadnix.enable;
+                  nixfDiagnoseAutoFix = config.treefmt.programs.nixf-diagnose.autoFix;
+                };
               };
           }
         ];
       };
 
   treefmtMdOnlyPrettierIncludes = withTreefmtMdOnly.legacyPackages.${system}.prettierIncludes;
+
+  withTreefmtGoGofumpt = mkPresetFlake {
+    modules = [
+      inputs.treefmt-nix.flakeModule
+      self.flakeModules.treefmt-presets
+    ];
+    extraModule = {
+      perSystem =
+        { config, ... }:
+        {
+          nixDevModules.treefmtPresets = {
+            enable = true;
+            go = true;
+            goFormatter = "gofumpt";
+          };
+          legacyPackages = {
+            gofmtEnabled = config.treefmt.programs.gofmt.enable;
+            gofumptEnabled = config.treefmt.programs.gofumpt.enable;
+            deadnixEnabled = config.treefmt.programs.deadnix.enable;
+          };
+        };
+    };
+  };
 
   withLefthookDefault = mkSyntheticFlake {
     perSystem =
@@ -420,8 +449,9 @@ let
         ];
       };
 
-  mkPresetFlake =
+  mkPresetFlakeForSystems =
     {
+      systems ? [ system ],
       modules ? [
         inputs.devshell.flakeModule
         inputs.treefmt-nix.flakeModule
@@ -439,9 +469,22 @@ let
         };
       }
       {
-        systems = [ system ];
+        inherit systems;
         imports = modules ++ [ extraModule ];
       };
+
+  mkPresetFlake =
+    {
+      modules ? [
+        inputs.devshell.flakeModule
+        inputs.treefmt-nix.flakeModule
+        self.flakeModules.default
+      ],
+      extraModule,
+    }:
+    mkPresetFlakeForSystems {
+      inherit modules extraModule;
+    };
 
   withSkillPackNoPlans = mkPresetFlake {
     extraModule = {
@@ -536,6 +579,10 @@ let
             analysisShell.enable = false;
             astGrepChecks.enable = false;
             lefthook.enable = false;
+            lintChecks = {
+              deadnix.enable = false;
+              cargoMachete.enable = false;
+            };
             plansCheck.enable = false;
             treefmtPresets = {
               markdown = false;
@@ -614,6 +661,7 @@ let
       inputs.treefmt-nix.flakeModule
       self.flakeModules.default
       self.flakeModules.presets
+      self.flakeModules.lint-checks
       self.flakeModules.treefmt-presets
       self.flakeModules.lefthook
     ];
@@ -623,6 +671,149 @@ let
           enable = true;
           name = "dedup-lib";
           root = ./fixtures/presets/nix-lib;
+        };
+      };
+    };
+  };
+
+  withTypescriptPreset = mkPresetFlake {
+    extraModule = {
+      perSystem =
+        { config, ... }:
+        {
+          nixDevModules.presets.typescript = {
+            enable = true;
+            name = "demo-ts";
+            root = ./fixtures/presets/typescript-repo;
+          };
+          legacyPackages = {
+            devShellName = config.devshells.default.devshell.name;
+            analysisLanguages = config.nixDevModules.analysisShell.languages;
+            biomeEnabled = config.treefmt.programs.biome.enable;
+          };
+        };
+    };
+  };
+
+  withGoPreset = mkPresetFlake {
+    extraModule = {
+      perSystem =
+        { config, ... }:
+        {
+          nixDevModules.presets.go = {
+            enable = true;
+            name = "demo-go";
+            root = ./fixtures/presets/go-repo;
+          };
+          legacyPackages = {
+            devShellName = config.devshells.default.devshell.name;
+            devShellCommands = lib.sort lib.lessThan (
+              map (c: c.name) (builtins.filter (c: c.name != "menu") config.devshells.default.commands)
+            );
+            analysisLanguages = config.nixDevModules.analysisShell.languages;
+            gofmtEnabled = config.treefmt.programs.gofmt.enable;
+            gofumptEnabled = config.treefmt.programs.gofumpt.enable;
+          };
+        };
+    };
+  };
+
+  withGoPresetModules = mkPresetFlake {
+    extraModule = {
+      perSystem =
+        { config, ... }:
+        {
+          nixDevModules.presets.go = {
+            enable = true;
+            name = "demo-go-vendored";
+            root = ./fixtures/lint-checks/go-lint/vendored;
+            goModules = ./fixtures/lint-checks/go-lint/fake-go-modules;
+          };
+          legacyPackages = {
+            wiredGoModules = config.nixDevModules.lintChecks.goLint.goModules;
+          };
+        };
+    };
+  };
+
+  withSwiftPreset = mkPresetFlakeForSystems {
+    systems = lib.unique [
+      system
+      "x86_64-linux"
+    ];
+    extraModule = {
+      perSystem =
+        { config, ... }:
+        {
+          nixDevModules.presets.swift = {
+            enable = true;
+            name = "demo-swift";
+            root = ./fixtures/presets/swift-repo;
+          };
+          legacyPackages = {
+            devShellName = config.devshells.default.devshell.name;
+            devShellCommands = lib.sort lib.lessThan (
+              map (c: c.name) (builtins.filter (c: c.name != "menu") config.devshells.default.commands)
+            );
+            analysisLanguages = config.nixDevModules.analysisShell.languages;
+            swiftFormatEnabled = config.treefmt.programs.swift-format.enable;
+          };
+        };
+    };
+  };
+
+  withPythonPreset = mkPresetFlake {
+    extraModule = {
+      perSystem =
+        { config, ... }:
+        {
+          nixDevModules.presets.python = {
+            enable = true;
+            name = "demo-py";
+            root = ./fixtures/presets/python-repo;
+          };
+          legacyPackages = {
+            devShellName = config.devshells.default.devshell.name;
+            devShellPkgNames = map lib.getName config.devshells.default.packages;
+            analysisLanguages = config.nixDevModules.analysisShell.languages;
+            ruffCheckEnabled = config.treefmt.programs.ruff-check.enable;
+            ruffFormatEnabled = config.treefmt.programs.ruff-format.enable;
+          };
+        };
+    };
+  };
+
+  withPythonOptInPyright = mkPresetFlake {
+    extraModule = {
+      perSystem =
+        { pkgs, ... }:
+        {
+          nixDevModules = {
+            presets.python = {
+              enable = true;
+              name = "demo-py-typed";
+              root = ./fixtures/presets/python-repo;
+            };
+            lintChecks.pyright = {
+              enable = true;
+              root = ./fixtures/lint-checks/pyright/third-party;
+              pythonPackage = pkgs.python3.withPackages (ps: [ ps.packaging ]);
+            };
+          };
+        };
+    };
+  };
+
+  withLintChecksStandalone = mkPresetFlake {
+    modules = [ self.flakeModules.lint-checks ];
+    extraModule = {
+      perSystem = {
+        nixDevModules.lintChecks = {
+          root = ./fixtures/lint-checks/deadnix/with-unused;
+          deadnix = {
+            enable = true;
+            excludes = [ "ignored/unused.nix" ];
+          };
         };
       };
     };
@@ -648,6 +839,15 @@ in
     assert lib.assertMsg (
       !(baseline.checks.${system} or { } ? lefthook-config)
     ) "lefthook.enable = false must not create checks.lefthook-config";
+    assert lib.assertMsg (
+      !(baseline.checks.${system} or { } ? deadnix)
+      && !(baseline.checks.${system} or { } ? cargo-machete)
+      && !(baseline.checks.${system} or { } ? clj-kondo)
+      && !(baseline.checks.${system} or { } ? oxlint)
+      && !(baseline.checks.${system} or { } ? pyright)
+      && !(baseline.checks.${system} or { } ? go-lint)
+      && !(baseline.checks.${system} or { } ? swiftlint)
+    ) "lintChecks disabled by default must not create any Tier 1 lint checks";
     assert lib.assertMsg (
       !(baseline.packages.${system} or { } ? sync-lefthook)
     ) "lefthook.enable = false must not create packages.sync-lefthook";
@@ -718,6 +918,17 @@ in
     assert lib.assertMsg (
       treefmtMdOnlyPrettierIncludes == [ "*.md" ]
     ) "treefmtPresets with markdown=true and yaml=false must scope prettier strictly to *.md";
+    assert lib.assertMsg (
+      !withTreefmtMdOnly.legacyPackages.${system}.deadnixEnabled
+      && !withTreefmtMdOnly.legacyPackages.${system}.nixfDiagnoseAutoFix
+    ) "treefmtPresets must never enable deadnix and must keep nixf-diagnose autoFix = false";
+    assert lib.assertMsg
+      (
+        !withTreefmtGoGofumpt.legacyPackages.${system}.gofmtEnabled
+        && withTreefmtGoGofumpt.legacyPackages.${system}.gofumptEnabled
+        && !withTreefmtGoGofumpt.legacyPackages.${system}.deadnixEnabled
+      )
+      "treefmtPresets with go = true and goFormatter = gofumpt must enable gofumpt without gofmt or deadnix";
     assert lib.assertMsg
       (withSkillPackNoPlans.legacyPackages.${system}.devShellName == "demo-skills-dev")
       "presets.skillPack devShellName mismatch: ${
@@ -757,11 +968,14 @@ in
     assert lib.assertMsg (
       !(withSkillPackNoPlans.checks.${system} ? lefthook-config)
     ) "presets.skillPack must leave lefthook disabled by default";
-    assert lib.assertMsg (
-      (withSkillPackNoPlans.checks.${system} ? ast-grep)
-      && (withSkillPackNoPlans.checks.${system} ? dev-flake-input-shadowing)
-      && (withSkillPackNoPlans.checks.${system} ? flake-lock-hygiene)
-    ) "presets.skillPack must enable ast-grep, dev-flake-input-shadowing, and flake-lock-hygiene";
+    assert lib.assertMsg
+      (
+        (withSkillPackNoPlans.checks.${system} ? ast-grep)
+        && (withSkillPackNoPlans.checks.${system} ? deadnix)
+        && (withSkillPackNoPlans.checks.${system} ? dev-flake-input-shadowing)
+        && (withSkillPackNoPlans.checks.${system} ? flake-lock-hygiene)
+      )
+      "presets.skillPack must enable ast-grep, deadnix, dev-flake-input-shadowing, and flake-lock-hygiene";
     assert lib.assertMsg
       (
         (withSkillPackWithPlans.checks.${system} ? plans)
@@ -795,17 +1009,23 @@ in
       "presets.rust devShellCommands mismatch: ${
         builtins.toJSON withRustPreset.legacyPackages.${system}.devShellCommands
       }";
-    assert lib.assertMsg (
-      (withRustPreset.checks.${system} ? ast-grep)
-      && (withRustPreset.checks.${system} ? dev-flake-input-shadowing)
-      && (withRustPreset.checks.${system} ? flake-lock-hygiene)
-      && (withRustPreset.checks.${system} ? lefthook-config)
-      && (withRustPreset.checks.${system} ? plans)
-    ) "presets.rust must compose ast-grep, shadowing, lockfile hygiene, lefthook, and plans checks";
+    assert lib.assertMsg
+      (
+        (withRustPreset.checks.${system} ? ast-grep)
+        && (withRustPreset.checks.${system} ? cargo-machete)
+        && (withRustPreset.checks.${system} ? deadnix)
+        && (withRustPreset.checks.${system} ? dev-flake-input-shadowing)
+        && (withRustPreset.checks.${system} ? flake-lock-hygiene)
+        && (withRustPreset.checks.${system} ? lefthook-config)
+        && (withRustPreset.checks.${system} ? plans)
+      )
+      "presets.rust must compose ast-grep, cargo-machete, deadnix, shadowing, lockfile hygiene, lefthook, and plans checks";
     assert lib.assertMsg
       (
         !(withRustOverrides.devShells.${system} ? analysis)
         && !(withRustOverrides.checks.${system} ? ast-grep)
+        && !(withRustOverrides.checks.${system} ? cargo-machete)
+        && !(withRustOverrides.checks.${system} ? deadnix)
         && !(withRustOverrides.checks.${system} ? lefthook-config)
         && !(withRustOverrides.checks.${system} ? plans)
         && !withRustOverrides.legacyPackages.${system}.markdownEnabled
@@ -815,14 +1035,18 @@ in
         && builtins.elem "cargo" withRustOverrides.legacyPackages.${system}.devShellPkgNames
       )
       "presets.rust must allow full normal-priority overrides via lib.mkDefault while preserving appended devshell packages";
-    assert lib.assertMsg (
-      (withClojurePreset.devShells.${system} ? analysis)
-      && withClojurePreset.legacyPackages.${system}.cljfmtEnabled
-      && withClojurePreset.legacyPackages.${system}.analysisLanguages == [ "clojure" ]
-      && !(withClojurePreset.checks.${system} ? plans)
-      && (withClojurePreset.checks.${system} ? lefthook-config)
-      && (withClojurePreset.checks.${system} ? clj-skill)
-    ) "presets.clojure must enable cljfmt, analysisShell, lefthook, and clojureRepl checks";
+    assert lib.assertMsg
+      (
+        (withClojurePreset.devShells.${system} ? analysis)
+        && withClojurePreset.legacyPackages.${system}.cljfmtEnabled
+        && withClojurePreset.legacyPackages.${system}.analysisLanguages == [ "clojure" ]
+        && !(withClojurePreset.checks.${system} ? plans)
+        && (withClojurePreset.checks.${system} ? clj-kondo)
+        && (withClojurePreset.checks.${system} ? deadnix)
+        && (withClojurePreset.checks.${system} ? lefthook-config)
+        && (withClojurePreset.checks.${system} ? clj-skill)
+      )
+      "presets.clojure must enable cljfmt, clj-kondo, deadnix, analysisShell, lefthook, and clojureRepl checks";
     assert lib.assertMsg
       (
         withClojurePreset.legacyPackages.${system}.devShellCommands == [
@@ -845,11 +1069,85 @@ in
         (withNixLibStandalone.devShells.${system} ? analysis)
         && withNixLibStandalone.legacyPackages.${system}.devShellName == "demo-lib-dev"
         && withNixLibStandalone.legacyPackages.${system}.analysisLanguages == [ ]
+        && (withNixLibStandalone.checks.${system} ? deadnix)
         && (withNixLibStandalone.checks.${system} ? lefthook-config)
         && (withNixLibStandalone.checks.${system} ? ast-grep)
+        && (withDeduplicatedModules.checks.${system} ? deadnix)
         && (withDeduplicatedModules.checks.${system} ? lefthook-config)
+        && (withLintChecksStandalone.checks.${system} ? deadnix)
       )
-      "presets.nixLib must work standalone via flakeModules.presets and deduplicate cleanly alongside flakeModules.default";
+      "presets.nixLib and standalone flakeModules.lint-checks must evaluate and deduplicate cleanly alongside flakeModules.default";
+    assert lib.assertMsg (
+      (withTypescriptPreset.devShells.${system} ? analysis)
+      && withTypescriptPreset.legacyPackages.${system}.devShellName == "demo-ts-dev"
+      && withTypescriptPreset.legacyPackages.${system}.analysisLanguages == [ "typescript" ]
+      && withTypescriptPreset.legacyPackages.${system}.biomeEnabled
+      && (withTypescriptPreset.checks.${system} ? deadnix)
+      && (withTypescriptPreset.checks.${system} ? oxlint)
+      && (withTypescriptPreset.checks.${system} ? lefthook-config)
+    ) "presets.typescript must enable biome, deadnix, oxlint, analysisShell, and lefthook";
+    assert lib.assertMsg
+      (
+        (withGoPreset.devShells.${system} ? analysis)
+        && withGoPreset.legacyPackages.${system}.devShellName == "demo-go-dev"
+        && withGoPreset.legacyPackages.${system}.analysisLanguages == [ "go" ]
+        && withGoPreset.legacyPackages.${system}.gofmtEnabled
+        && !withGoPreset.legacyPackages.${system}.gofumptEnabled
+        &&
+          withGoPreset.legacyPackages.${system}.devShellCommands == [
+            "build"
+            "check"
+            "fmt"
+            "sync-lefthook"
+            "tests"
+            "update-flake"
+            "vet"
+          ]
+        && (withGoPreset.checks.${system} ? deadnix)
+        && (withGoPreset.checks.${system} ? go-lint)
+        && (withGoPreset.checks.${system} ? lefthook-config)
+        && withGoPresetModules.legacyPackages.${system}.wiredGoModules != null
+      )
+      "presets.go must enable gofmt, deadnix, go-lint, analysisShell (go), lefthook, and forward goModules";
+    assert lib.assertMsg (
+      (withSwiftPreset.devShells.${system} ? analysis)
+      && withSwiftPreset.legacyPackages.${system}.devShellName == "demo-swift-dev"
+      && withSwiftPreset.legacyPackages.${system}.analysisLanguages == [ "swift" ]
+      &&
+        withSwiftPreset.legacyPackages.${system}.devShellCommands == [
+          "build"
+          "check"
+          "fmt"
+          "sync-lefthook"
+          "tests"
+          "update-flake"
+        ]
+      && (withSwiftPreset.checks.${system} ? deadnix)
+      && (withSwiftPreset.checks.${system} ? lefthook-config)
+      && (
+        if isDarwin then
+          withSwiftPreset.checks.${system} ? swiftlint
+        else
+          !(withSwiftPreset.checks.${system} ? swiftlint)
+      )
+      && (withSwiftPreset.legacyPackages.${system}.swiftFormatEnabled == isDarwin)
+      && !(withSwiftPreset.checks.x86_64-linux ? swiftlint)
+      && !withSwiftPreset.legacyPackages.x86_64-linux.swiftFormatEnabled
+    ) "presets.swift must gate swiftlint and swift-format strictly to Darwin while keeping Linux clean";
+    assert lib.assertMsg
+      (
+        (withPythonPreset.devShells.${system} ? analysis)
+        && withPythonPreset.legacyPackages.${system}.devShellName == "demo-py-dev"
+        && withPythonPreset.legacyPackages.${system}.analysisLanguages == [ "python" ]
+        && withPythonPreset.legacyPackages.${system}.ruffCheckEnabled
+        && withPythonPreset.legacyPackages.${system}.ruffFormatEnabled
+        && (withPythonPreset.checks.${system} ? deadnix)
+        && (withPythonPreset.checks.${system} ? lefthook-config)
+        && !(withPythonPreset.checks.${system} ? pyright)
+        && !(builtins.elem "pyright" withPythonPreset.legacyPackages.${system}.devShellPkgNames)
+        && (withPythonOptInPyright.checks.${system} ? pyright)
+      )
+      "presets.python must keep pyright opt-in and out of devshells.default while enabling ruff and deadnix";
     pkgs.runCommand "analysis-shell-invariance" { } ''
       echo "default drv (invariant): ${baselineDefaultDrv}"
       echo "analysis drv (distinct): ${analysisDrv}"
@@ -869,6 +1167,7 @@ in
     pkgs.runCommand "preset-skill-pack-checks"
       {
         astGrepNoPlans = withSkillPackNoPlans.checks.${system}.ast-grep;
+        deadnixNoPlans = withSkillPackNoPlans.checks.${system}.deadnix;
         shadowingNoPlans = withSkillPackNoPlans.checks.${system}.dev-flake-input-shadowing;
         lockNoPlans = withSkillPackNoPlans.checks.${system}.flake-lock-hygiene;
         plansWithPlans = withSkillPackWithPlans.checks.${system}.plans;
@@ -880,6 +1179,8 @@ in
     pkgs.runCommand "preset-rust-checks"
       {
         astGrep = withRustPreset.checks.${system}.ast-grep;
+        cargoMachete = withRustPreset.checks.${system}.cargo-machete;
+        deadnix = withRustPreset.checks.${system}.deadnix;
         shadowing = withRustPreset.checks.${system}.dev-flake-input-shadowing;
         lock = withRustPreset.checks.${system}.flake-lock-hygiene;
         lefthook = withRustPreset.checks.${system}.lefthook-config;
@@ -892,6 +1193,8 @@ in
     pkgs.runCommand "preset-clojure-checks"
       {
         astGrep = withClojurePreset.checks.${system}.ast-grep;
+        cljKondo = withClojurePreset.checks.${system}.clj-kondo;
+        deadnix = withClojurePreset.checks.${system}.deadnix;
         shadowing = withClojurePreset.checks.${system}.dev-flake-input-shadowing;
         lock = withClojurePreset.checks.${system}.flake-lock-hygiene;
         lefthook = withClojurePreset.checks.${system}.lefthook-config;
@@ -903,10 +1206,69 @@ in
     pkgs.runCommand "preset-nix-lib-checks"
       {
         astGrep = withNixLibStandalone.checks.${system}.ast-grep;
+        deadnix = withNixLibStandalone.checks.${system}.deadnix;
         shadowing = withNixLibStandalone.checks.${system}.dev-flake-input-shadowing;
         lock = withNixLibStandalone.checks.${system}.flake-lock-hygiene;
         lefthook = withNixLibStandalone.checks.${system}.lefthook-config;
         dedupLefthook = withDeduplicatedModules.checks.${system}.lefthook-config;
+        standaloneDeadnix = withLintChecksStandalone.checks.${system}.deadnix;
+      }
+      ''
+        touch "$out"
+      '';
+  presetTypescriptChecks =
+    pkgs.runCommand "preset-typescript-checks"
+      {
+        astGrep = withTypescriptPreset.checks.${system}.ast-grep;
+        deadnix = withTypescriptPreset.checks.${system}.deadnix;
+        oxlint = withTypescriptPreset.checks.${system}.oxlint;
+        shadowing = withTypescriptPreset.checks.${system}.dev-flake-input-shadowing;
+        lock = withTypescriptPreset.checks.${system}.flake-lock-hygiene;
+        lefthook = withTypescriptPreset.checks.${system}.lefthook-config;
+      }
+      ''
+        touch "$out"
+      '';
+  presetGoChecks =
+    pkgs.runCommand "preset-go-checks"
+      {
+        astGrep = withGoPreset.checks.${system}.ast-grep;
+        deadnix = withGoPreset.checks.${system}.deadnix;
+        goLint = withGoPreset.checks.${system}.go-lint;
+        goLintVendored = withGoPresetModules.checks.${system}.go-lint;
+        shadowing = withGoPreset.checks.${system}.dev-flake-input-shadowing;
+        lock = withGoPreset.checks.${system}.flake-lock-hygiene;
+        lefthook = withGoPreset.checks.${system}.lefthook-config;
+      }
+      ''
+        touch "$out"
+      '';
+  presetSwiftChecks =
+    pkgs.runCommand "preset-swift-checks"
+      (
+        {
+          astGrep = withSwiftPreset.checks.${system}.ast-grep;
+          deadnix = withSwiftPreset.checks.${system}.deadnix;
+          shadowing = withSwiftPreset.checks.${system}.dev-flake-input-shadowing;
+          lock = withSwiftPreset.checks.${system}.flake-lock-hygiene;
+          lefthook = withSwiftPreset.checks.${system}.lefthook-config;
+        }
+        // lib.optionalAttrs isDarwin {
+          swiftlint = withSwiftPreset.checks.${system}.swiftlint;
+        }
+      )
+      ''
+        touch "$out"
+      '';
+  presetPythonChecks =
+    pkgs.runCommand "preset-python-checks"
+      {
+        astGrep = withPythonPreset.checks.${system}.ast-grep;
+        deadnix = withPythonPreset.checks.${system}.deadnix;
+        pyrightOptIn = withPythonOptInPyright.checks.${system}.pyright;
+        shadowing = withPythonPreset.checks.${system}.dev-flake-input-shadowing;
+        lock = withPythonPreset.checks.${system}.flake-lock-hygiene;
+        lefthook = withPythonPreset.checks.${system}.lefthook-config;
       }
       ''
         touch "$out"

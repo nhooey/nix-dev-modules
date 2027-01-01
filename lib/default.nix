@@ -5,6 +5,7 @@ let
   devFlakeInputShadowing = import ./dev-flake-input-shadowing.nix { inherit lib; };
   flakeLockHygiene = import ./flake-lock-hygiene.nix { inherit lib; };
   lefthook = import ./lefthook.nix { inherit lib; };
+  lintChecks = import ./lint-checks.nix { inherit lib; };
   repoPresets = import ./repo-presets.nix { inherit lib; };
 
   # Declarative analyzer preset catalog keyed by language slug.
@@ -87,6 +88,17 @@ let
       }
     ];
 
+    go = [
+      {
+        attr = "golangci-lint";
+        help = "Run aggregated Go static analyzers including staticcheck";
+      }
+      {
+        attr = "govulncheck";
+        help = "Audit Go packages and dependencies against known vulnerabilities";
+      }
+    ];
+
     typescript = [
       {
         attr = "biome";
@@ -155,6 +167,7 @@ in
     devFlakeInputShadowing
     flakeLockHygiene
     lefthook
+    lintChecks
     presets
     repoPresets
     selectCommands

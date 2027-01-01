@@ -19,6 +19,18 @@
         "type": "github"
       }
     },
+    "nix-dev-bundle": {
+      "locked": {
+        "owner": "nhooey",
+        "repo": "nix-dev-bundle",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nhooey",
+        "repo": "nix-dev-bundle",
+        "type": "github"
+      }
+    },
     "nix-perf": {
       "locked": {
         "owner": "nhooey",
@@ -56,6 +68,7 @@
       "inputs": {
         "devshell": "devshell",
         "git-hooks": "git-hooks",
+        "nix-dev-bundle": "nix-dev-bundle",
         "nix-perf": "nix-perf",
         "nix-unit": "nix-unit",
         "nixpkgs": "nixpkgs",

@@ -28,6 +28,17 @@ let
       description = "Lint pushed Clojure and EDN files with clj-kondo.";
     };
 
+    go = {
+      name = "go";
+      glob = [
+        "**/*.go"
+        "**/go.mod"
+        "**/go.sum"
+      ];
+      run = "go vet ./... && go test ./...";
+      description = "Run go vet and Go tests when Go sources or module files change.";
+    };
+
     nix = {
       name = "nix";
       glob = [
@@ -43,6 +54,18 @@ let
       glob = [ "plans/**" ];
       run = "plans check";
       description = "Validate declarative plan graphs when files under plans/ change.";
+    };
+
+    python = {
+      name = "python";
+      glob = [
+        "**/*.py"
+        "**/*.pyi"
+        "**/pyproject.toml"
+        "**/ruff.toml"
+      ];
+      run = "ruff check .";
+      description = "Lint Python sources with ruff when Python files or project config change.";
     };
 
     rust = {
@@ -65,6 +88,25 @@ let
       ];
       run = "swift test";
       description = "Run Swift Package Manager tests when Swift files or manifests change.";
+    };
+
+    typescript = {
+      name = "typescript";
+      glob = [
+        "**/*.ts"
+        "**/*.tsx"
+        "**/*.mts"
+        "**/*.cts"
+        "**/*.js"
+        "**/*.jsx"
+        "**/*.mjs"
+        "**/*.cjs"
+        "**/package.json"
+        "**/tsconfig.json"
+        "**/.oxlintrc.json"
+      ];
+      run = "oxlint";
+      description = "Lint TypeScript and JavaScript sources with oxlint when source or config files change.";
     };
   };
 

@@ -5,12 +5,19 @@
 let
   moduleLib = import ../lib { inherit lib; };
   coreAttrs = map (e: e.attr) moduleLib.presets.core;
+  goAttrs = map (e: e.attr) moduleLib.presets.go;
   rustAttrs = map (e: e.attr) moduleLib.presets.rust;
   rustCmds = moduleLib.selectCommands {
     inherit pkgs;
     languages = [ "rust" ];
   };
   cmdNames = map (c: lib.getName c.package) rustCmds;
+  goCmds = moduleLib.selectCommands {
+    inherit pkgs;
+    languages = [ "go" ];
+    includeCore = false;
+  };
+  goCmdNames = map (c: lib.getName c.package) goCmds;
 
   shadowing = moduleLib.devFlakeInputShadowing;
   fixturesRoot = ./fixtures/dev-flake-input-shadowing;
@@ -131,6 +138,13 @@ let
       swift.enable = true;
     };
   };
+  goPythonTsLefthookConfig = lh.buildConfig {
+    prePush = {
+      go.enable = true;
+      python.enable = true;
+      typescript.enable = true;
+    };
+  };
   overriddenLefthookConfig = lh.buildConfig {
     globMatcher = "gobwas";
     noAutoInstall = false;
@@ -191,6 +205,7 @@ let
     extraConfig.no_auto_install = null;
   };
 
+  lc = moduleLib.lintChecks;
   rp = moduleLib.repoPresets;
   presetFixturesRoot = ./fixtures/presets;
   stubPkg = pkgs.hello;
@@ -231,6 +246,30 @@ let
     root = presetFixturesRoot + "/nix-lib";
     plansPackage = stubPkg;
   };
+  typescriptPresetPlan = rp.planPreset {
+    archetype = "typescript";
+    name = "demo-ts";
+    root = presetFixturesRoot + "/typescript-repo";
+    plansPackage = stubPkg;
+  };
+  goPresetPlan = rp.planPreset {
+    archetype = "go";
+    name = "demo-go";
+    root = presetFixturesRoot + "/go-repo";
+    plansPackage = stubPkg;
+  };
+  swiftPresetPlan = rp.planPreset {
+    archetype = "swift";
+    name = "demo-swift";
+    root = presetFixturesRoot + "/swift-repo";
+    plansPackage = stubPkg;
+  };
+  pythonPresetPlan = rp.planPreset {
+    archetype = "python";
+    name = "demo-py";
+    root = presetFixturesRoot + "/python-repo";
+    plansPackage = stubPkg;
+  };
 
   shellBuiltins = [
     "cd"
@@ -260,11 +299,29 @@ in
     expr = lib.sort lib.lessThan moduleLib.supportedLanguages;
     expected = [
       "clojure"
+      "go"
       "python"
       "rust"
       "swift"
       "typescript"
     ];
+  };
+
+  testGoContainsExpectedAnalyzers = {
+    expr = {
+      attrs = lib.sort lib.lessThan goAttrs;
+      resolvedNames = lib.sort lib.lessThan goCmdNames;
+    };
+    expected = {
+      attrs = [
+        "golangci-lint"
+        "govulncheck"
+      ];
+      resolvedNames = [
+        "golangci-lint"
+        "govulncheck"
+      ];
+    };
   };
 
   testCoreContainsExpectedAnalyzers = {
@@ -486,6 +543,7 @@ in
       nodes = [
         "devshell"
         "git-hooks"
+        "nix-dev-bundle"
         "nix-perf"
         "nix-unit"
         "pre-commit-hooks"
@@ -503,6 +561,7 @@ in
       ok = false;
       nodes = [
         "git-hooks"
+        "nix-dev-bundle"
         "nix-perf"
         "nix-unit"
       ];
@@ -515,6 +574,7 @@ in
       allowedDevInputs = [
         "devshell"
         "git-hooks.nix"
+        "nix-dev-bundle"
         "nix-perf"
         "nix-unit"
         "pre-commit-hooks.nix"
@@ -698,10 +758,13 @@ in
       ];
       presets = [
         "clojure"
+        "go"
         "nix"
         "plans"
+        "python"
         "rust"
         "swift"
+        "typescript"
       ];
     };
   };
@@ -731,6 +794,10 @@ in
       cljSwiftNames = map (j: j.name) clojureSwiftLefthookConfig.pre-push.jobs;
       cljRun = (builtins.elemAt clojureSwiftLefthookConfig.pre-push.jobs 0).run;
       swiftGlob = (builtins.elemAt clojureSwiftLefthookConfig.pre-push.jobs 1).glob;
+      goPythonTsNames = map (j: j.name) goPythonTsLefthookConfig.pre-push.jobs;
+      goRun = (builtins.elemAt goPythonTsLefthookConfig.pre-push.jobs 0).run;
+      pythonRun = (builtins.elemAt goPythonTsLefthookConfig.pre-push.jobs 1).run;
+      tsRun = (builtins.elemAt goPythonTsLefthookConfig.pre-push.jobs 2).run;
     };
     expected = {
       multiNames = [
@@ -754,6 +821,14 @@ in
         "**/Package.swift"
         "**/Package.resolved"
       ];
+      goPythonTsNames = [
+        "go"
+        "python"
+        "typescript"
+      ];
+      goRun = "go vet ./... && go test ./...";
+      pythonRun = "ruff check .";
+      tsRun = "oxlint";
     };
   };
 
@@ -817,14 +892,153 @@ in
     };
   };
 
+  testLintChecksCatalogAndPlatformGating = {
+    expr = {
+      supported = lc.supportedChecks;
+      allPackagesExist = builtins.all (
+        slug: builtins.hasAttr lc.checkSpecs.${slug}.defaultPackageAttr pkgs
+      ) lc.supportedChecks;
+      swiftlintDarwin = lc.isCheckSupportedOnPlatform {
+        slug = "swiftlint";
+        isDarwin = true;
+      };
+      swiftlintLinux = lc.isCheckSupportedOnPlatform {
+        slug = "swiftlint";
+        isDarwin = false;
+      };
+      deadnixLinux = lc.isCheckSupportedOnPlatform {
+        slug = "deadnix";
+        isDarwin = false;
+      };
+      pyrightOptIn = lc.checkSpecs.pyright.optInOnly;
+      literalPath = lc.isLiteralRelPath "ignored/unused.nix";
+      globPath = lc.isLiteralRelPath "ignored/*.nix";
+      parentEscape = lc.isLiteralRelPath "../outside";
+      absPath = lc.isLiteralRelPath "/etc/passwd";
+      splitRuntimeExcludes =
+        (lc.resolveSource {
+          root = presetFixturesRoot + "/nix-lib";
+          excludes = [
+            "lib/default.nix"
+            "**/*.generated.nix"
+          ];
+          checkName = "deadnix";
+        }).runtimeExcludes;
+      srcPreservesAllExcludes =
+        (lc.resolveSource {
+          src = presetFixturesRoot + "/nix-lib";
+          excludes = [
+            "lib/default.nix"
+            "**/*.generated.nix"
+          ];
+          checkName = "deadnix";
+        }).runtimeExcludes;
+    };
+    expected = {
+      supported = [
+        "cargoMachete"
+        "cljKondo"
+        "deadnix"
+        "goLint"
+        "oxlint"
+        "pyright"
+        "swiftlint"
+      ];
+      allPackagesExist = true;
+      swiftlintDarwin = true;
+      swiftlintLinux = false;
+      deadnixLinux = true;
+      pyrightOptIn = true;
+      literalPath = true;
+      globPath = false;
+      parentEscape = false;
+      absPath = false;
+      splitRuntimeExcludes = [ "**/*.generated.nix" ];
+      srcPreservesAllExcludes = [
+        "lib/default.nix"
+        "**/*.generated.nix"
+      ];
+    };
+  };
+
   testRepoPresetsSupportedArchetypes = {
     expr = rp.supportedArchetypes;
     expected = [
       "clojure"
+      "go"
       "nixLib"
+      "python"
       "rust"
       "skillPack"
+      "swift"
+      "typescript"
     ];
+  };
+
+  testRepoPresetsTier1LintChecksAndLeanDefaultShell = {
+    expr =
+      let
+        heavyAnalyzers = [
+          "cargo-audit"
+          "cargo-bloat"
+          "cargo-deny"
+          "cargo-duplicates"
+          "cargo-machete"
+          "cargo-modules"
+          "deadnix"
+          "golangci-lint"
+          "govulncheck"
+          "pmd"
+          "pyright"
+          "swiftlint"
+        ];
+        defaultToolsClean = builtins.all (
+          slug:
+          let
+            spec = rp.archetypes.${slug};
+            tools = spec.devShell.extraToolAttrs ++ spec.devShell.darwinToolAttrs;
+          in
+          builtins.all (heavy: !(builtins.elem heavy tools)) heavyAnalyzers
+        ) rp.supportedArchetypes;
+      in
+      {
+        inherit defaultToolsClean;
+        allHaveDeadnix = builtins.all (
+          slug: builtins.elem "deadnix" rp.archetypes.${slug}.lintChecks
+        ) rp.supportedArchetypes;
+        lintByArchetype = lib.genAttrs rp.supportedArchetypes (
+          slug: lib.sort lib.lessThan rp.archetypes.${slug}.lintChecks
+        );
+      };
+    expected = {
+      defaultToolsClean = true;
+      allHaveDeadnix = true;
+      lintByArchetype = {
+        clojure = [
+          "cljKondo"
+          "deadnix"
+        ];
+        go = [
+          "deadnix"
+          "goLint"
+        ];
+        nixLib = [ "deadnix" ];
+        python = [ "deadnix" ];
+        rust = [
+          "cargoMachete"
+          "deadnix"
+        ];
+        skillPack = [ "deadnix" ];
+        swift = [
+          "deadnix"
+          "swiftlint"
+        ];
+        typescript = [
+          "deadnix"
+          "oxlint"
+        ];
+      };
+    };
   };
 
   testRepoPresetsResolveActiveArchetype = {
@@ -925,7 +1139,43 @@ in
         inherit (clojurePresetPlan) enablePlansCheck lefthookPrePush;
       };
       nixLibPlan = {
-        inherit (nixLibPresetPlan) enablePlansCheck lefthookPrePush;
+        inherit (nixLibPresetPlan) enablePlansCheck lefthookPrePush lintChecks;
+      };
+      typescriptPlan = {
+        inherit (typescriptPresetPlan)
+          enablePlansCheck
+          lefthookPrePush
+          lintChecks
+          devShellName
+          analysisShellName
+          ;
+      };
+      goPlan = {
+        inherit (goPresetPlan)
+          enablePlansCheck
+          lefthookPrePush
+          lintChecks
+          devShellName
+          analysisShellName
+          ;
+      };
+      swiftPlan = {
+        inherit (swiftPresetPlan)
+          enablePlansCheck
+          lefthookPrePush
+          lintChecks
+          devShellName
+          analysisShellName
+          ;
+      };
+      pythonPlan = {
+        inherit (pythonPresetPlan)
+          enablePlansCheck
+          lefthookPrePush
+          lintChecks
+          devShellName
+          analysisShellName
+          ;
       };
     };
     expected = {
@@ -971,6 +1221,56 @@ in
       nixLibPlan = {
         enablePlansCheck = false;
         lefthookPrePush = [ "nix" ];
+        lintChecks = [ "deadnix" ];
+      };
+      typescriptPlan = {
+        enablePlansCheck = false;
+        lefthookPrePush = [
+          "nix"
+          "typescript"
+        ];
+        lintChecks = [
+          "deadnix"
+          "oxlint"
+        ];
+        devShellName = "demo-ts-dev";
+        analysisShellName = "demo-ts-analysis";
+      };
+      goPlan = {
+        enablePlansCheck = false;
+        lefthookPrePush = [
+          "go"
+          "nix"
+        ];
+        lintChecks = [
+          "deadnix"
+          "goLint"
+        ];
+        devShellName = "demo-go-dev";
+        analysisShellName = "demo-go-analysis";
+      };
+      swiftPlan = {
+        enablePlansCheck = false;
+        lefthookPrePush = [
+          "nix"
+          "swift"
+        ];
+        lintChecks = [
+          "deadnix"
+          "swiftlint"
+        ];
+        devShellName = "demo-swift-dev";
+        analysisShellName = "demo-swift-analysis";
+      };
+      pythonPlan = {
+        enablePlansCheck = false;
+        lefthookPrePush = [
+          "nix"
+          "python"
+        ];
+        lintChecks = [ "deadnix" ];
+        devShellName = "demo-py-dev";
+        analysisShellName = "demo-py-analysis";
       };
     };
   };

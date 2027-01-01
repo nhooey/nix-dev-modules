@@ -1,4 +1,4 @@
-(ns example.core)
+(ns core)
 
 (defn greet [name]
   (str "hello " name))

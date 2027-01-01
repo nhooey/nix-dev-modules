@@ -43,6 +43,13 @@
           enable = true;
           yaml = true;
         };
+        lintChecks = {
+          root = ../.;
+          deadnix = {
+            enable = true;
+            excludes = [ "tests/fixtures/lint-checks/deadnix" ];
+          };
+        };
         astGrepChecks = {
           enable = true;
           src = lib.fileset.toSource {
@@ -58,6 +65,8 @@
           };
         };
       };
+
+      treefmt.programs.nixf-diagnose.excludes = [ "tests/fixtures/lint-checks/deadnix/*" ];
 
       devshells.default = {
         name = "nix-dev-modules-dev";
@@ -120,6 +129,15 @@
         preset-rust-smoke = syntheticConsumer.presetRustChecks;
         preset-clojure-smoke = syntheticConsumer.presetClojureChecks;
         preset-nix-lib-smoke = syntheticConsumer.presetNixLibChecks;
+        preset-typescript-smoke = syntheticConsumer.presetTypescriptChecks;
+        preset-go-smoke = syntheticConsumer.presetGoChecks;
+        preset-swift-smoke = syntheticConsumer.presetSwiftChecks;
+        preset-python-smoke = syntheticConsumer.presetPythonChecks;
+        lint-checks-tests = import ../tests/lint-checks.nix {
+          inherit lib pkgs;
+          inherit (self.lib) lintChecks;
+          fixturesRoot = ../tests/fixtures/lint-checks;
+        };
         dev-flake-input-shadowing-smoke = syntheticConsumer.shadowingSmokeCheck;
         dev-flake-input-shadowing-tests = import ../tests/dev-flake-input-shadowing.nix {
           inherit pkgs;
