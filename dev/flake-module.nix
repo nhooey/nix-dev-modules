@@ -115,6 +115,11 @@
         analysis-shell-invariance = syntheticConsumer.invarianceCheck;
         clojure-repl-skill-smoke = syntheticConsumer.clojureReplSkillCheck;
         plans-check-smoke = syntheticConsumer.plansSmokeCheck;
+        plans-check-relative-links = syntheticConsumer.plansRelativeLinksCheck;
+        preset-skill-pack-smoke = syntheticConsumer.presetSkillPackChecks;
+        preset-rust-smoke = syntheticConsumer.presetRustChecks;
+        preset-clojure-smoke = syntheticConsumer.presetClojureChecks;
+        preset-nix-lib-smoke = syntheticConsumer.presetNixLibChecks;
         dev-flake-input-shadowing-smoke = syntheticConsumer.shadowingSmokeCheck;
         dev-flake-input-shadowing-tests = import ../tests/dev-flake-input-shadowing.nix {
           inherit pkgs;

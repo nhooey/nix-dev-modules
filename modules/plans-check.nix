@@ -19,6 +19,7 @@
         ++ lib.optionals (cfg.preferencesFile != null) [
           (lib.fileset.maybeMissing (cfg.root + "/${cfg.preferencesFile}"))
         ]
+        ++ map (rel: lib.fileset.maybeMissing (cfg.root + "/${rel}")) (cfg.linkedPaths ++ cfg.extraPaths)
       );
       plansSrc = lib.fileset.toSource {
         inherit (cfg) root;
@@ -50,6 +51,23 @@
           type = lib.types.nullOr lib.types.str;
           default = null;
           description = "Optional relative path under root to the plan-graph preferences file.";
+        };
+
+        linkedPaths = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [
+            "AGENTS.md"
+            "README.md"
+            "docs"
+            "spec"
+          ];
+          description = "Non-volatile repository paths relative to root included via lib.fileset.maybeMissing so parent-relative Markdown links from plans/ resolve inside the Nix sandbox without invalidating checks.plans on source-code edits.";
+        };
+
+        extraPaths = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          description = "Additional repository paths relative to root included alongside linkedPaths via lib.fileset.maybeMissing.";
         };
 
         plansPackage = lib.mkOption {

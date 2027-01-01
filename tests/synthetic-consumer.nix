@@ -76,6 +76,23 @@ let
     '';
   };
 
+  stubVerifyingPlansPkg = pkgs.writeShellApplication {
+    name = "plans";
+    runtimeInputs = [ pkgs.coreutils ];
+    runtimeEnv = {
+      EXPECT_EXTRA_PATH = "1";
+      EXPECT_EXCLUDED_SRC = "1";
+    };
+    text = builtins.readFile ../scripts/test-plans-check-stub.sh;
+  };
+
+  stubMarkdownSentencePerLinePkg = pkgs.writeShellApplication {
+    name = "markdown-sentence-per-line";
+    text = ''
+      exit 0
+    '';
+  };
+
   withPlansCheck = mkSyntheticFlake {
     perSystem = {
       nixDevModules.plansCheck = {
@@ -83,6 +100,17 @@ let
         root = ../.;
         plansDir = "rules";
         plansPackage = stubPlansPkg;
+      };
+    };
+  };
+
+  withPlansRelativeLinks = mkSyntheticFlake {
+    perSystem = {
+      nixDevModules.plansCheck = {
+        enable = true;
+        root = ./fixtures/plans-check;
+        extraPaths = [ "extra" ];
+        plansPackage = stubVerifyingPlansPkg;
       };
     };
   };
@@ -391,6 +419,214 @@ let
           }
         ];
       };
+
+  mkPresetFlake =
+    {
+      modules ? [
+        inputs.devshell.flakeModule
+        inputs.treefmt-nix.flakeModule
+        self.flakeModules.default
+      ],
+      extraModule,
+    }:
+    inputs.flake-parts.lib.mkFlake
+      {
+        inputs = syntheticInputs // {
+          self = {
+            outPath = ../.;
+            inputs = syntheticInputs;
+          };
+        };
+      }
+      {
+        systems = [ system ];
+        imports = modules ++ [ extraModule ];
+      };
+
+  withSkillPackNoPlans = mkPresetFlake {
+    extraModule = {
+      perSystem =
+        { config, ... }:
+        {
+          nixDevModules.presets.skillPack = {
+            enable = true;
+            name = "demo-skills";
+            root = ./fixtures/presets/skill-pack-no-plans;
+            markdownSentencePerLinePkg = stubMarkdownSentencePerLinePkg;
+            plansPackage = stubPlansPkg;
+          };
+          legacyPackages = {
+            devShellName = config.devshells.default.devshell.name;
+            devShellMotd = config.devshells.default.devshell.motd;
+            devShellCommands = lib.sort lib.lessThan (
+              map (c: c.name) (builtins.filter (c: c.name != "menu") config.devshells.default.commands)
+            );
+            hasMenuCommand = builtins.any (c: c.name == "menu") config.devshells.default.commands;
+            hasSentenceFormatter = config.treefmt.settings.formatter ? markdown-sentence-per-line;
+            treefmtPrograms = {
+              nixfmt = config.treefmt.programs.nixfmt.enable;
+              shfmt = config.treefmt.programs.shfmt.enable;
+              prettier = config.treefmt.programs.prettier.enable;
+            };
+          };
+        };
+    };
+  };
+
+  # Exercises the shared top-level nixDevModules.presets.{plansPackage,markdownSentencePerLinePkg}
+  # pattern used by a thin sibling nix-dev-bundle flake.
+  withSkillPackWithPlans = mkPresetFlake {
+    extraModule = {
+      perSystem =
+        { config, ... }:
+        {
+          nixDevModules.presets = {
+            plansPackage = lib.mkDefault stubPlansPkg;
+            markdownSentencePerLinePkg = lib.mkDefault stubMarkdownSentencePerLinePkg;
+            skillPack = {
+              enable = true;
+              name = "demo-skills";
+              root = ./fixtures/presets/skill-pack-with-plans;
+            };
+          };
+          legacyPackages = {
+            detectedPreferences = config.nixDevModules.plansCheck.preferencesFile;
+            devShellPkgNames = map lib.getName config.devshells.default.packages;
+          };
+        };
+    };
+  };
+
+  withRustPreset = mkPresetFlake {
+    extraModule = {
+      perSystem =
+        { config, ... }:
+        {
+          nixDevModules.presets.rust = {
+            enable = true;
+            name = "demo-rust";
+            root = ./fixtures/presets/rust-repo;
+            plansPackage = stubPlansPkg;
+            markdownSentencePerLinePkg = stubMarkdownSentencePerLinePkg;
+          };
+          legacyPackages = {
+            devShellName = config.devshells.default.devshell.name;
+            analysisShellName = config.devshells.analysis.devshell.name;
+            devShellCommands = lib.sort lib.lessThan (
+              map (c: c.name) (builtins.filter (c: c.name != "menu") config.devshells.default.commands)
+            );
+            rustfmtEnabled = config.treefmt.programs.rustfmt.enable;
+          };
+        };
+    };
+  };
+
+  withRustOverrides = mkPresetFlake {
+    extraModule = {
+      perSystem =
+        { config, pkgs, ... }:
+        {
+          nixDevModules = {
+            presets.rust = {
+              enable = true;
+              name = "demo-rust";
+              root = ./fixtures/presets/rust-repo;
+              plansPackage = stubPlansPkg;
+            };
+            analysisShell.enable = false;
+            astGrepChecks.enable = false;
+            lefthook.enable = false;
+            plansCheck.enable = false;
+            treefmtPresets = {
+              markdown = false;
+              shell = false;
+            };
+          };
+          devshells.default = {
+            name = "custom-rust-shell";
+            packages = [ pkgs.hello ];
+          };
+          legacyPackages = {
+            devShellName = config.devshells.default.devshell.name;
+            devShellPkgNames = map lib.getName config.devshells.default.packages;
+            markdownEnabled = config.nixDevModules.treefmtPresets.markdown;
+            shellEnabled = config.nixDevModules.treefmtPresets.shell;
+          };
+        };
+    };
+  };
+
+  withClojurePreset = mkPresetFlake {
+    extraModule = {
+      perSystem =
+        { config, ... }:
+        {
+          nixDevModules.presets.clojure = {
+            enable = true;
+            name = "demo-clj";
+            root = ./fixtures/presets/clojure-repo;
+            plansPackage = stubPlansPkg;
+          };
+          clojureRepl = {
+            enable = true;
+            clojurePackage = stubClojurePkg;
+          };
+          legacyPackages = {
+            devShellCommands = lib.sort lib.lessThan (
+              map (c: c.name) (builtins.filter (c: c.name != "menu") config.devshells.default.commands)
+            );
+            cljfmtEnabled = config.treefmt.programs.cljfmt.enable;
+            analysisLanguages = config.nixDevModules.analysisShell.languages;
+          };
+        };
+    };
+  };
+
+  # Exercises standalone flakeModules.presets without flakeModules.default.
+  withNixLibStandalone = mkPresetFlake {
+    modules = [
+      inputs.devshell.flakeModule
+      inputs.treefmt-nix.flakeModule
+      self.flakeModules.presets
+    ];
+    extraModule = {
+      perSystem =
+        { config, ... }:
+        {
+          nixDevModules.presets.nixLib = {
+            enable = true;
+            name = "demo-lib";
+            root = ./fixtures/presets/nix-lib;
+          };
+          legacyPackages = {
+            devShellName = config.devshells.default.devshell.name;
+            analysisLanguages = config.nixDevModules.analysisShell.languages;
+          };
+        };
+    };
+  };
+
+  # Proves importing flakeModules.default + flakeModules.presets + individual
+  # modules deduplicates cleanly via stable module keys.
+  withDeduplicatedModules = mkPresetFlake {
+    modules = [
+      inputs.devshell.flakeModule
+      inputs.treefmt-nix.flakeModule
+      self.flakeModules.default
+      self.flakeModules.presets
+      self.flakeModules.treefmt-presets
+      self.flakeModules.lefthook
+    ];
+    extraModule = {
+      perSystem = {
+        nixDevModules.presets.nixLib = {
+          enable = true;
+          name = "dedup-lib";
+          root = ./fixtures/presets/nix-lib;
+        };
+      };
+    };
+  };
 in
 {
   invarianceCheck =
@@ -482,6 +718,138 @@ in
     assert lib.assertMsg (
       treefmtMdOnlyPrettierIncludes == [ "*.md" ]
     ) "treefmtPresets with markdown=true and yaml=false must scope prettier strictly to *.md";
+    assert lib.assertMsg
+      (withSkillPackNoPlans.legacyPackages.${system}.devShellName == "demo-skills-dev")
+      "presets.skillPack devShellName mismatch: ${
+        withSkillPackNoPlans.legacyPackages.${system}.devShellName
+      }";
+    assert lib.assertMsg (lib.hasInfix "menu"
+      withSkillPackNoPlans.legacyPackages.${system}.devShellMotd
+    ) "presets.skillPack must point motd at menu";
+    assert lib.assertMsg
+      (
+        withSkillPackNoPlans.legacyPackages.${system}.devShellCommands == [
+          "check"
+          "fmt"
+          "update-flake"
+        ]
+      )
+      "presets.skillPack devShellCommands mismatch: ${
+        builtins.toJSON withSkillPackNoPlans.legacyPackages.${system}.devShellCommands
+      }";
+    assert lib.assertMsg (withSkillPackNoPlans.legacyPackages.${system}.hasMenuCommand
+    ) "presets.skillPack devshell must expose menu command";
+    assert lib.assertMsg (withSkillPackNoPlans.legacyPackages.${system}.hasSentenceFormatter
+    ) "presets.skillPack must wire markdown-sentence-per-line when provided";
+    assert lib.assertMsg (
+      withSkillPackNoPlans.legacyPackages.${system}.treefmtPrograms == {
+        nixfmt = true;
+        shfmt = true;
+        prettier = true;
+      }
+    ) "presets.skillPack must enable nixfmt, shfmt, and prettier on markdown";
+    assert lib.assertMsg (
+      !(withSkillPackNoPlans.devShells.${system} ? analysis)
+    ) "presets.skillPack must leave analysisShell disabled by default";
+    assert lib.assertMsg (
+      !(withSkillPackNoPlans.checks.${system} ? plans)
+    ) "presets.skillPack without plans/ must omit checks.plans";
+    assert lib.assertMsg (
+      !(withSkillPackNoPlans.checks.${system} ? lefthook-config)
+    ) "presets.skillPack must leave lefthook disabled by default";
+    assert lib.assertMsg (
+      (withSkillPackNoPlans.checks.${system} ? ast-grep)
+      && (withSkillPackNoPlans.checks.${system} ? dev-flake-input-shadowing)
+      && (withSkillPackNoPlans.checks.${system} ? flake-lock-hygiene)
+    ) "presets.skillPack must enable ast-grep, dev-flake-input-shadowing, and flake-lock-hygiene";
+    assert lib.assertMsg
+      (
+        (withSkillPackWithPlans.checks.${system} ? plans)
+        &&
+          withSkillPackWithPlans.legacyPackages.${system}.detectedPreferences
+          == ".agents/skills/software-design-declarative-plan-graph.preferences.md"
+        && builtins.elem "plans" withSkillPackWithPlans.legacyPackages.${system}.devShellPkgNames
+        &&
+          builtins.elem "markdown-sentence-per-line"
+            withSkillPackWithPlans.legacyPackages.${system}.devShellPkgNames
+      )
+      "presets.skillPack with plans/ must auto-enable plansCheck, detect preferencesFile, and inherit shared top-level package defaults";
+    assert lib.assertMsg (
+      (withRustPreset.devShells.${system} ? analysis)
+      && withRustPreset.legacyPackages.${system}.devShellName == "demo-rust-dev"
+      && withRustPreset.legacyPackages.${system}.analysisShellName == "demo-rust-analysis"
+      && withRustPreset.legacyPackages.${system}.rustfmtEnabled
+    ) "presets.rust must configure devShell, analysisShell, and rustfmt";
+    assert lib.assertMsg
+      (
+        withRustPreset.legacyPackages.${system}.devShellCommands == [
+          "build"
+          "check"
+          "clippy"
+          "fmt"
+          "sync-lefthook"
+          "tests"
+          "update-flake"
+        ]
+      )
+      "presets.rust devShellCommands mismatch: ${
+        builtins.toJSON withRustPreset.legacyPackages.${system}.devShellCommands
+      }";
+    assert lib.assertMsg (
+      (withRustPreset.checks.${system} ? ast-grep)
+      && (withRustPreset.checks.${system} ? dev-flake-input-shadowing)
+      && (withRustPreset.checks.${system} ? flake-lock-hygiene)
+      && (withRustPreset.checks.${system} ? lefthook-config)
+      && (withRustPreset.checks.${system} ? plans)
+    ) "presets.rust must compose ast-grep, shadowing, lockfile hygiene, lefthook, and plans checks";
+    assert lib.assertMsg
+      (
+        !(withRustOverrides.devShells.${system} ? analysis)
+        && !(withRustOverrides.checks.${system} ? ast-grep)
+        && !(withRustOverrides.checks.${system} ? lefthook-config)
+        && !(withRustOverrides.checks.${system} ? plans)
+        && !withRustOverrides.legacyPackages.${system}.markdownEnabled
+        && !withRustOverrides.legacyPackages.${system}.shellEnabled
+        && withRustOverrides.legacyPackages.${system}.devShellName == "custom-rust-shell"
+        && builtins.elem "hello" withRustOverrides.legacyPackages.${system}.devShellPkgNames
+        && builtins.elem "cargo" withRustOverrides.legacyPackages.${system}.devShellPkgNames
+      )
+      "presets.rust must allow full normal-priority overrides via lib.mkDefault while preserving appended devshell packages";
+    assert lib.assertMsg (
+      (withClojurePreset.devShells.${system} ? analysis)
+      && withClojurePreset.legacyPackages.${system}.cljfmtEnabled
+      && withClojurePreset.legacyPackages.${system}.analysisLanguages == [ "clojure" ]
+      && !(withClojurePreset.checks.${system} ? plans)
+      && (withClojurePreset.checks.${system} ? lefthook-config)
+      && (withClojurePreset.checks.${system} ? clj-skill)
+    ) "presets.clojure must enable cljfmt, analysisShell, lefthook, and clojureRepl checks";
+    assert lib.assertMsg
+      (
+        withClojurePreset.legacyPackages.${system}.devShellCommands == [
+          "check"
+          "clj-skill"
+          "fmt"
+          "repl"
+          "repl-eval"
+          "repl-nrepl"
+          "repl-test"
+          "sync-lefthook"
+          "update-flake"
+        ]
+      )
+      "presets.clojure devShellCommands mismatch: ${
+        builtins.toJSON withClojurePreset.legacyPackages.${system}.devShellCommands
+      }";
+    assert lib.assertMsg
+      (
+        (withNixLibStandalone.devShells.${system} ? analysis)
+        && withNixLibStandalone.legacyPackages.${system}.devShellName == "demo-lib-dev"
+        && withNixLibStandalone.legacyPackages.${system}.analysisLanguages == [ ]
+        && (withNixLibStandalone.checks.${system} ? lefthook-config)
+        && (withNixLibStandalone.checks.${system} ? ast-grep)
+        && (withDeduplicatedModules.checks.${system} ? lefthook-config)
+      )
+      "presets.nixLib must work standalone via flakeModules.presets and deduplicate cleanly alongside flakeModules.default";
     pkgs.runCommand "analysis-shell-invariance" { } ''
       echo "default drv (invariant): ${baselineDefaultDrv}"
       echo "analysis drv (distinct): ${analysisDrv}"
@@ -489,6 +857,7 @@ in
     '';
 
   plansSmokeCheck = withPlansCheck.checks.${system}.plans;
+  plansRelativeLinksCheck = withPlansRelativeLinks.checks.${system}.plans;
   shadowingSmokeCheck = withShadowingCheck.checks.${system}.dev-flake-input-shadowing;
   flakeLockHygieneSmokeCheck = withFlakeLockHygieneCheck.checks.${system}.flake-lock-hygiene;
   flakeLockHygieneStandaloneSmokeCheck =
@@ -496,4 +865,50 @@ in
   lefthookSmokeCheck = withLefthookDefault.checks.${system}.lefthook-config;
   lefthookStandaloneSmokeCheck = withLefthookStandalone.checks.${system}.lefthook-config;
   clojureReplSkillCheck = withClojureReplDefault.checks.${system}.clj-skill;
+  presetSkillPackChecks =
+    pkgs.runCommand "preset-skill-pack-checks"
+      {
+        astGrepNoPlans = withSkillPackNoPlans.checks.${system}.ast-grep;
+        shadowingNoPlans = withSkillPackNoPlans.checks.${system}.dev-flake-input-shadowing;
+        lockNoPlans = withSkillPackNoPlans.checks.${system}.flake-lock-hygiene;
+        plansWithPlans = withSkillPackWithPlans.checks.${system}.plans;
+      }
+      ''
+        touch "$out"
+      '';
+  presetRustChecks =
+    pkgs.runCommand "preset-rust-checks"
+      {
+        astGrep = withRustPreset.checks.${system}.ast-grep;
+        shadowing = withRustPreset.checks.${system}.dev-flake-input-shadowing;
+        lock = withRustPreset.checks.${system}.flake-lock-hygiene;
+        lefthook = withRustPreset.checks.${system}.lefthook-config;
+        plans = withRustPreset.checks.${system}.plans;
+      }
+      ''
+        touch "$out"
+      '';
+  presetClojureChecks =
+    pkgs.runCommand "preset-clojure-checks"
+      {
+        astGrep = withClojurePreset.checks.${system}.ast-grep;
+        shadowing = withClojurePreset.checks.${system}.dev-flake-input-shadowing;
+        lock = withClojurePreset.checks.${system}.flake-lock-hygiene;
+        lefthook = withClojurePreset.checks.${system}.lefthook-config;
+      }
+      ''
+        touch "$out"
+      '';
+  presetNixLibChecks =
+    pkgs.runCommand "preset-nix-lib-checks"
+      {
+        astGrep = withNixLibStandalone.checks.${system}.ast-grep;
+        shadowing = withNixLibStandalone.checks.${system}.dev-flake-input-shadowing;
+        lock = withNixLibStandalone.checks.${system}.flake-lock-hygiene;
+        lefthook = withNixLibStandalone.checks.${system}.lefthook-config;
+        dedupLefthook = withDeduplicatedModules.checks.${system}.lefthook-config;
+      }
+      ''
+        touch "$out"
+      '';
 }

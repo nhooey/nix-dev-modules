@@ -190,6 +190,65 @@ let
     };
     extraConfig.no_auto_install = null;
   };
+
+  rp = moduleLib.repoPresets;
+  presetFixturesRoot = ./fixtures/presets;
+  stubPkg = pkgs.hello;
+
+  skillPackNoPlansPlan = rp.planPreset {
+    archetype = "skillPack";
+    name = "demo-skills";
+    root = presetFixturesRoot + "/skill-pack-no-plans";
+    plansPackage = stubPkg;
+  };
+  skillPackWithPlansPlan = rp.planPreset {
+    archetype = "skillPack";
+    name = "demo-skills";
+    root = presetFixturesRoot + "/skill-pack-with-plans";
+    plansPackage = stubPkg;
+  };
+  skillPackPlansNoPkgPlan = rp.planPreset {
+    archetype = "skillPack";
+    name = "demo-skills";
+    root = presetFixturesRoot + "/skill-pack-with-plans";
+    plansPackage = null;
+  };
+  rustPresetPlan = rp.planPreset {
+    archetype = "rust";
+    name = "demo-rust";
+    root = presetFixturesRoot + "/rust-repo";
+    plansPackage = stubPkg;
+  };
+  clojurePresetPlan = rp.planPreset {
+    archetype = "clojure";
+    name = "demo-clj";
+    root = presetFixturesRoot + "/clojure-repo";
+    plansPackage = stubPkg;
+  };
+  nixLibPresetPlan = rp.planPreset {
+    archetype = "nixLib";
+    name = "demo-lib";
+    root = presetFixturesRoot + "/nix-lib";
+    plansPackage = stubPkg;
+  };
+
+  shellBuiltins = [
+    "cd"
+    "eval"
+    "exec"
+    "read"
+    "set"
+    "test"
+    "time"
+  ];
+  commandsSortedAndSafe =
+    cmds:
+    let
+      keys = map (c: "${c.category}:${c.name}") cmds;
+      sorted = lib.sort lib.lessThan keys;
+      names = map (c: c.name) cmds;
+    in
+    keys == sorted && builtins.all (n: !(builtins.elem n shellBuiltins)) names;
 in
 {
   testSupportedLanguagesExcludesCore = {
@@ -755,6 +814,164 @@ in
     expr = disabledHooksLefthookConfig;
     expected = {
       glob_matcher = "doublestar";
+    };
+  };
+
+  testRepoPresetsSupportedArchetypes = {
+    expr = rp.supportedArchetypes;
+    expected = [
+      "clojure"
+      "nixLib"
+      "rust"
+      "skillPack"
+    ];
+  };
+
+  testRepoPresetsResolveActiveArchetype = {
+    expr = {
+      none = rp.resolveActiveArchetype [ ];
+      single = rp.resolveActiveArchetype [ "rust" ];
+      multipleOk =
+        (rp.resolveActiveArchetype [
+          "rust"
+          "clojure"
+        ]).ok;
+      multipleMentionsBoth =
+        let
+          res = rp.resolveActiveArchetype [
+            "rust"
+            "clojure"
+          ];
+        in
+        lib.hasInfix "rust" res.error && lib.hasInfix "clojure" res.error;
+      unknownOk = (rp.resolveActiveArchetype [ "unknown" ]).ok;
+    };
+    expected = {
+      none = {
+        ok = true;
+        active = null;
+        error = "";
+      };
+      single = {
+        ok = true;
+        active = "rust";
+        error = "";
+      };
+      multipleOk = false;
+      multipleMentionsBoth = true;
+      unknownOk = false;
+    };
+  };
+
+  testRepoPresetsAllToolAttrsExistInNixpkgs = {
+    expr = builtins.all (
+      slug:
+      let
+        spec = rp.archetypes.${slug};
+        allAttrs =
+          spec.devShell.extraToolAttrs
+          ++ spec.devShell.darwinToolAttrs
+          ++ spec.analysisShell.extraToolAttrs
+          ++ spec.analysisShell.darwinToolAttrs;
+      in
+      builtins.all (attr: builtins.hasAttr attr pkgs) allAttrs
+    ) rp.supportedArchetypes;
+    expected = true;
+  };
+
+  testRepoPresetsCommandsSortedAndSafe = {
+    expr = builtins.all (
+      slug: commandsSortedAndSafe rp.archetypes.${slug}.devShell.commands
+    ) rp.supportedArchetypes;
+    expected = true;
+  };
+
+  testRepoPresetsPlanDetectionAndDefaults = {
+    expr = {
+      skillNoPlans = {
+        inherit (skillPackNoPlansPlan)
+          plansDirExists
+          enablePlansCheck
+          resolvedPlansPreferencesFile
+          lefthookPrePush
+          devShellName
+          analysisShellName
+          ;
+      };
+      skillWithPlans = {
+        inherit (skillPackWithPlansPlan)
+          plansDirExists
+          enablePlansCheck
+          resolvedPlansPreferencesFile
+          lefthookPrePush
+          ;
+      };
+      skillPlansNoPkg = {
+        inherit (skillPackPlansNoPkgPlan)
+          plansDirExists
+          enablePlansCheck
+          resolvedPlansPreferencesFile
+          ;
+      };
+      rustPlan = {
+        inherit (rustPresetPlan)
+          enablePlansCheck
+          lefthookPrePush
+          devShellName
+          analysisShellName
+          ;
+      };
+      clojurePlan = {
+        inherit (clojurePresetPlan) enablePlansCheck lefthookPrePush;
+      };
+      nixLibPlan = {
+        inherit (nixLibPresetPlan) enablePlansCheck lefthookPrePush;
+      };
+    };
+    expected = {
+      skillNoPlans = {
+        plansDirExists = false;
+        enablePlansCheck = false;
+        resolvedPlansPreferencesFile = null;
+        lefthookPrePush = [ "nix" ];
+        devShellName = "demo-skills-dev";
+        analysisShellName = "demo-skills-analysis";
+      };
+      skillWithPlans = {
+        plansDirExists = true;
+        enablePlansCheck = true;
+        resolvedPlansPreferencesFile = rp.defaultPlansPreferencesFile;
+        lefthookPrePush = [
+          "nix"
+          "plans"
+        ];
+      };
+      skillPlansNoPkg = {
+        plansDirExists = true;
+        enablePlansCheck = false;
+        resolvedPlansPreferencesFile = null;
+      };
+      rustPlan = {
+        enablePlansCheck = true;
+        lefthookPrePush = [
+          "nix"
+          "plans"
+          "rust"
+        ];
+        devShellName = "demo-rust-dev";
+        analysisShellName = "demo-rust-analysis";
+      };
+      clojurePlan = {
+        enablePlansCheck = false;
+        lefthookPrePush = [
+          "clojure"
+          "nix"
+        ];
+      };
+      nixLibPlan = {
+        enablePlansCheck = false;
+        lefthookPrePush = [ "nix" ];
+      };
     };
   };
 }
