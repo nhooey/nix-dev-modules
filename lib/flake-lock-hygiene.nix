@@ -10,6 +10,7 @@ let
     "git-hooks.nix"
     "nix-unit"
     "nix-perf"
+    "nix-dev-bundle"
   ];
 
   defaultForbiddenAggregators = [

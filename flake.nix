@@ -53,6 +53,11 @@
           inherit moduleLib;
         }
       );
+      lintChecksModule = mkModule "lint-checks" (
+        import ./modules/lint-checks.nix {
+          inherit moduleLib;
+        }
+      );
       nixPerfModule = mkModule "nix-perf" inputs.nix-perf.flakeModules.default;
       plansCheckModule = mkModule "plans-check" (import ./modules/plans-check.nix);
       treefmtPresetsModule = mkModule "treefmt-presets" (import ./modules/treefmt-presets.nix);
@@ -65,6 +70,7 @@
             devFlakeInputShadowingModule
             flakeLockHygieneModule
             lefthookModule
+            lintChecksModule
             plansCheckModule
             treefmtPresetsModule
           ];
@@ -99,6 +105,7 @@
           dev-flake-input-shadowing = devFlakeInputShadowingModule;
           flake-lock-hygiene = flakeLockHygieneModule;
           lefthook = lefthookModule;
+          lint-checks = lintChecksModule;
           nix-perf = nixPerfModule;
           plans-check = plansCheckModule;
           presets = presetsModule;
@@ -112,6 +119,7 @@
               devFlakeInputShadowingModule
               flakeLockHygieneModule
               lefthookModule
+              lintChecksModule
               nixPerfModule
               plansCheckModule
               presetsModule

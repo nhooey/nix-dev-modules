@@ -8,6 +8,7 @@
       config,
       lib,
       options,
+      pkgs,
       ...
     }:
     let
@@ -84,10 +85,31 @@
           description = "Enable cljfmt for Clojure and ClojureScript files.";
         };
 
+        go = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Enable Go formatting (`gofmt` by default, or `gofumpt` when `goFormatter = \"gofumpt\"`).";
+        };
+
+        goFormatter = lib.mkOption {
+          type = lib.types.enum [
+            "gofmt"
+            "gofumpt"
+          ];
+          default = "gofmt";
+          description = "Go formatter enabled when `go = true` (`gofmt` or stricter `gofumpt`).";
+        };
+
         python = lib.mkOption {
           type = lib.types.bool;
           default = false;
           description = "Enable ruff-check and ruff-format.";
+        };
+
+        swift = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Enable swift-format on Darwin hosts (no-op on non-Darwin hosts).";
         };
 
         typescript = lib.mkOption {
@@ -133,8 +155,13 @@
             };
             rustfmt.enable = lib.mkIf cfg.rust (lib.mkDefault true);
             cljfmt.enable = lib.mkIf cfg.clojure (lib.mkDefault true);
+            gofmt.enable = lib.mkIf (cfg.go && cfg.goFormatter == "gofmt") (lib.mkDefault true);
+            gofumpt.enable = lib.mkIf (cfg.go && cfg.goFormatter == "gofumpt") (lib.mkDefault true);
             ruff-check.enable = lib.mkIf cfg.python (lib.mkDefault true);
             ruff-format.enable = lib.mkIf cfg.python (lib.mkDefault true);
+            swift-format.enable = lib.mkIf (cfg.swift && pkgs.stdenv.hostPlatform.isDarwin) (
+              lib.mkDefault true
+            );
             biome.enable = lib.mkIf cfg.typescript (lib.mkDefault true);
           };
           settings.formatter = lib.optionalAttrs (cfg.markdownSentencePerLinePkg != null) {

@@ -32,6 +32,45 @@ let
     }
   ];
 
+  goCommands = [
+    {
+      category = "build";
+      name = "build";
+      help = "Build Go packages";
+      command = "go build ./...";
+    }
+    {
+      category = "ci";
+      name = "check";
+      help = "Run all flake checks";
+      command = "nix flake check";
+    }
+    {
+      category = "dev";
+      name = "fmt";
+      help = "Format all repository files with treefmt";
+      command = "nix fmt";
+    }
+    {
+      category = "dev";
+      name = "tests";
+      help = "Run Go test suites";
+      command = "go test ./...";
+    }
+    {
+      category = "dev";
+      name = "vet";
+      help = "Run go vet across packages";
+      command = "go vet ./...";
+    }
+    {
+      category = "maintenance";
+      name = "update-flake";
+      help = "Update root and dev flake.lock inputs";
+      command = updateFlakeCommand;
+    }
+  ];
+
   rustCommands = [
     {
       category = "build";
@@ -71,23 +110,63 @@ let
     }
   ];
 
+  swiftCommands = [
+    {
+      category = "build";
+      name = "build";
+      help = "Build Swift package targets";
+      command = "swift build";
+    }
+    {
+      category = "ci";
+      name = "check";
+      help = "Run all flake checks";
+      command = "nix flake check";
+    }
+    {
+      category = "dev";
+      name = "fmt";
+      help = "Format all repository files with treefmt";
+      command = "nix fmt";
+    }
+    {
+      category = "dev";
+      name = "tests";
+      help = "Run Swift Package Manager tests";
+      command = "swift test";
+    }
+    {
+      category = "maintenance";
+      name = "update-flake";
+      help = "Update root and dev flake.lock inputs";
+      command = updateFlakeCommand;
+    }
+  ];
+
+  baseTreefmt = {
+    nix = true;
+    shell = true;
+    markdown = true;
+    rust = false;
+    clojure = false;
+    go = false;
+    python = false;
+    swift = false;
+    typescript = false;
+  };
+
   # Declarative archetype catalog keyed by preset option name.
   archetypes = {
     skillPack = {
-      description = "Agent skill-pack repositories with Nix, shell, and Markdown formatting, plan checks when plans/ exists, ast-grep, lockfile hygiene, and a lean dev shell.";
+      description = "Agent skill-pack repositories with Nix, shell, and Markdown formatting, read-only deadnix, plan checks when plans/ exists, ast-grep, lockfile hygiene, and a lean dev shell.";
       analysisShell = {
         enable = false;
         languages = [ ];
         extraToolAttrs = [ ];
         darwinToolAttrs = [ ];
       };
-      treefmt = {
-        nix = true;
-        shell = true;
-        markdown = true;
-        rust = false;
-        clojure = false;
-      };
+      treefmt = baseTreefmt;
+      lintChecks = [ "deadnix" ];
       astGrep = {
         enable = true;
       };
@@ -109,7 +188,7 @@ let
     };
 
     rust = {
-      description = "Rust CLI and library repositories with analysis shell, rustfmt/treefmt, plans check, ast-grep, lefthook, and lockfile hygiene.";
+      description = "Rust CLI and library repositories with analysis shell, rustfmt/treefmt, deadnix, cargo-machete, plans check, ast-grep, lefthook, and lockfile hygiene.";
       analysisShell = {
         enable = true;
         languages = [ "rust" ];
@@ -119,13 +198,13 @@ let
         ];
         darwinToolAttrs = [ "libiconv" ];
       };
-      treefmt = {
-        nix = true;
-        shell = true;
-        markdown = true;
+      treefmt = baseTreefmt // {
         rust = true;
-        clojure = false;
       };
+      lintChecks = [
+        "deadnix"
+        "cargoMachete"
+      ];
       astGrep = {
         enable = true;
       };
@@ -157,20 +236,20 @@ let
     };
 
     clojure = {
-      description = "Clojure and Babashka repositories with analysis shell, cljfmt/treefmt, plans check, ast-grep, lefthook, and lockfile hygiene.";
+      description = "Clojure and Babashka repositories with analysis shell, cljfmt/treefmt, deadnix, clj-kondo, plans check, ast-grep, lefthook, and lockfile hygiene.";
       analysisShell = {
         enable = true;
         languages = [ "clojure" ];
         extraToolAttrs = [ ];
         darwinToolAttrs = [ ];
       };
-      treefmt = {
-        nix = true;
-        shell = true;
-        markdown = true;
-        rust = false;
+      treefmt = baseTreefmt // {
         clojure = true;
       };
+      lintChecks = [
+        "deadnix"
+        "cljKondo"
+      ];
       astGrep = {
         enable = true;
       };
@@ -200,20 +279,15 @@ let
     };
 
     nixLib = {
-      description = "Pure-Nix libraries, flake modules, and package aggregators with core analysis shell, treefmt, plans check, ast-grep, lefthook, and lockfile hygiene.";
+      description = "Pure-Nix libraries, flake modules, and package aggregators with core analysis shell, treefmt, deadnix, plans check, ast-grep, lefthook, and lockfile hygiene.";
       analysisShell = {
         enable = true;
         languages = [ ];
         extraToolAttrs = [ ];
         darwinToolAttrs = [ ];
       };
-      treefmt = {
-        nix = true;
-        shell = true;
-        markdown = true;
-        rust = false;
-        clojure = false;
-      };
+      treefmt = baseTreefmt;
+      lintChecks = [ "deadnix" ];
       astGrep = {
         enable = true;
       };
@@ -231,6 +305,166 @@ let
         extraToolAttrs = [
           "git"
           "nix-unit"
+        ];
+        darwinToolAttrs = [ ];
+        commands = baseCommands;
+      };
+    };
+
+    typescript = {
+      description = "TypeScript and JavaScript repositories with analysis shell, biome/treefmt, deadnix, oxlint, plans check, ast-grep, lefthook, and lockfile hygiene.";
+      analysisShell = {
+        enable = true;
+        languages = [ "typescript" ];
+        extraToolAttrs = [ ];
+        darwinToolAttrs = [ ];
+      };
+      treefmt = baseTreefmt // {
+        typescript = true;
+      };
+      lintChecks = [
+        "deadnix"
+        "oxlint"
+      ];
+      astGrep = {
+        enable = true;
+      };
+      devFlakeInputShadowing = {
+        enable = true;
+      };
+      flakeLockHygiene = {
+        enable = true;
+      };
+      lefthook = {
+        enable = true;
+        prePush = [
+          "nix"
+          "typescript"
+        ];
+      };
+      devShell = {
+        extraToolAttrs = [
+          "git"
+          "nodejs"
+          "oxlint"
+        ];
+        darwinToolAttrs = [ ];
+        commands = baseCommands;
+      };
+    };
+
+    go = {
+      description = "Go CLI and service repositories with analysis shell, gofmt/treefmt, deadnix, go-lint, plans check, ast-grep, lefthook, and lockfile hygiene.";
+      analysisShell = {
+        enable = true;
+        languages = [ "go" ];
+        extraToolAttrs = [ "go" ];
+        darwinToolAttrs = [ ];
+      };
+      treefmt = baseTreefmt // {
+        go = true;
+      };
+      lintChecks = [
+        "deadnix"
+        "goLint"
+      ];
+      astGrep = {
+        enable = true;
+      };
+      devFlakeInputShadowing = {
+        enable = true;
+      };
+      flakeLockHygiene = {
+        enable = true;
+      };
+      lefthook = {
+        enable = true;
+        prePush = [
+          "go"
+          "nix"
+        ];
+      };
+      devShell = {
+        extraToolAttrs = [
+          "git"
+          "go"
+        ];
+        darwinToolAttrs = [ ];
+        commands = goCommands;
+      };
+    };
+
+    swift = {
+      description = "Swift package repositories with Darwin-safe swift-format/treefmt, deadnix, Darwin-only swiftlint, analysis shell, plans check, ast-grep, lefthook, and lockfile hygiene.";
+      analysisShell = {
+        enable = true;
+        languages = [ "swift" ];
+        extraToolAttrs = [ ];
+        darwinToolAttrs = [ ];
+      };
+      treefmt = baseTreefmt // {
+        swift = true;
+      };
+      lintChecks = [
+        "deadnix"
+        "swiftlint"
+      ];
+      astGrep = {
+        enable = true;
+      };
+      devFlakeInputShadowing = {
+        enable = true;
+      };
+      flakeLockHygiene = {
+        enable = true;
+      };
+      lefthook = {
+        enable = true;
+        prePush = [
+          "nix"
+          "swift"
+        ];
+      };
+      devShell = {
+        extraToolAttrs = [ "git" ];
+        darwinToolAttrs = [ ];
+        commands = swiftCommands;
+      };
+    };
+
+    python = {
+      description = "Python repositories with ruff-check/ruff-format treefmt, deadnix, opt-in pyright, Tier 2 analysis shell, plans check, ast-grep, lefthook, and lockfile hygiene.";
+      analysisShell = {
+        enable = true;
+        languages = [ "python" ];
+        extraToolAttrs = [ "python3" ];
+        darwinToolAttrs = [ ];
+      };
+      treefmt = baseTreefmt // {
+        python = true;
+      };
+      lintChecks = [ "deadnix" ];
+      astGrep = {
+        enable = true;
+      };
+      devFlakeInputShadowing = {
+        enable = true;
+      };
+      flakeLockHygiene = {
+        enable = true;
+      };
+      lefthook = {
+        enable = true;
+        prePush = [
+          "nix"
+          "python"
+        ];
+      };
+      devShell = {
+        extraToolAttrs = [
+          "git"
+          "python3"
+          "ruff"
         ];
         darwinToolAttrs = [ ];
         commands = baseCommands;
@@ -268,7 +502,7 @@ let
       {
         ok = false;
         active = null;
-        error = "nix-dev-modules: at most one nixDevModules.presets.* archetype may be enabled at once (enabled: ${lib.concatStringsSep ", " enabledSlugs}); enable one primary archetype and compose extra languages via nixDevModules.treefmtPresets, nixDevModules.analysisShell, and nixDevModules.lefthook.";
+        error = "nix-dev-modules: at most one nixDevModules.presets.* archetype may be enabled at once (enabled: ${lib.concatStringsSep ", " enabledSlugs}); enable one primary archetype and compose extra languages via nixDevModules.treefmtPresets, nixDevModules.lintChecks, nixDevModules.analysisShell, and nixDevModules.lefthook.";
       };
 
   resolveToolPackages =
@@ -332,12 +566,14 @@ let
       lefthookPrePush = lib.sort lib.lessThan (
         lib.unique (spec.lefthook.prePush ++ lib.optionals enablePlansCheck [ "plans" ])
       );
+      lintChecks = lib.sort lib.lessThan spec.lintChecks;
     in
     {
       inherit
         archetype
         enablePlansCheck
         lefthookPrePush
+        lintChecks
         plansDirExists
         resolvedPlansPreferencesFile
         spec
@@ -354,11 +590,13 @@ in
     defaultPlansDir
     defaultPlansPreferencesFile
     detectPlansPreferencesFile
+    goCommands
     mkAstGrepSource
     planPreset
     resolveActiveArchetype
     resolveToolPackages
     rustCommands
     supportedArchetypes
+    swiftCommands
     ;
 }

@@ -78,7 +78,20 @@
             defaultText = lib.literalExpression "config.nixDevModules.presets.astGrepExcludes";
             description = "Relative paths under root excluded from the default ast-grep source fileset.";
           };
-
+        }
+        // lib.optionalAttrs (slug == "go") {
+          goModules = lib.mkOption {
+            type = lib.types.nullOr (
+              lib.types.oneOf [
+                lib.types.package
+                lib.types.path
+              ]
+            );
+            default = null;
+            description = "Optional `buildGoModule.goModules` derivation (or vendor directory path) forwarded to `nixDevModules.lintChecks.goLint.goModules`.";
+          };
+        }
+        // {
           devShell = {
             enable = lib.mkOption {
               type = lib.types.bool;
@@ -227,6 +240,21 @@
             });
           };
 
+          lintChecks = lib.mkIf hasActive (
+            {
+              root = lib.mkDefault activeCfg.root;
+            }
+            // lib.genAttrs moduleLib.lintChecks.supportedChecks (
+              slug:
+              {
+                enable = lib.mkIf (builtins.elem slug spec.lintChecks) (lib.mkDefault true);
+              }
+              // lib.optionalAttrs (slug == "goLint") {
+                goModules = lib.mkIf ((activeCfg.goModules or null) != null) (lib.mkDefault activeCfg.goModules);
+              }
+            )
+          );
+
           plansCheck = lib.mkIf (hasActive && plan.enablePlansCheck) {
             enable = lib.mkDefault true;
             root = lib.mkDefault activeCfg.root;
@@ -244,6 +272,10 @@
             markdown = lib.mkDefault spec.treefmt.markdown;
             rust = lib.mkIf spec.treefmt.rust (lib.mkDefault true);
             clojure = lib.mkIf spec.treefmt.clojure (lib.mkDefault true);
+            go = lib.mkIf spec.treefmt.go (lib.mkDefault true);
+            python = lib.mkIf spec.treefmt.python (lib.mkDefault true);
+            swift = lib.mkIf spec.treefmt.swift (lib.mkDefault true);
+            typescript = lib.mkIf spec.treefmt.typescript (lib.mkDefault true);
             markdownSentencePerLinePkg = lib.mkIf (activeCfg.markdownSentencePerLinePkg != null) (
               lib.mkDefault activeCfg.markdownSentencePerLinePkg
             );
